@@ -6,6 +6,14 @@ function cl(c){return c=='SP'?'SP':'$'}
 function msg(t){var e=$('bkmsg');if(e)e.textContent=t}
 window.closeSh=function(){$('sh').innerHTML=''};
 
+/* زر الرجوع في الهاتف: يرجع true إذا تم التعامل معه داخل التطبيق */
+window.__back=function(){
+ if($('sh').innerHTML.trim()){closeSh();return true}
+ if(tab==0&&cust){cust=null;armed=null;render();return true}
+ if(tab==1){go(0);return true}
+ return false;
+};
+
 /* أيقونة الإعدادات */
 var g=document.createElement('button');g.id='gear';g.textContent='⚙';g.style.cssText='flex:0 0 52px;font-size:20px';g.onclick=showSet;tabs.appendChild(g);
 
@@ -16,6 +24,22 @@ render=function(){
  if(tab==0&&cust){
   var tw=document.querySelector('#app .two');
   if(tw){var bt=document.createElement('button');bt.className='btn alt';bt.style.cssText='width:100%;margin-bottom:12px';bt.textContent='🧾 فاتورة كلية';bt.onclick=function(){showInv(cust)};tw.parentNode.insertBefore(bt,tw.nextSibling)}
+ }
+};
+
+/* مبدّل دين / تسديد داخل نافذة الإضافة */
+var oF=openForm;
+openForm=function(type,name){
+ oF(type,name);
+ if(form=='debt'||form=='pay'){
+  var h3=document.querySelector('#sh .sheet h3');if(!h3)return;
+  var wrap=document.createElement('div');wrap.className='two';wrap.style.marginBottom='12px';
+  var bd=document.createElement('button'),bp=document.createElement('button');
+  function sync(){bd.className='btn'+(form=='debt'?'':' alt');bp.className='btn'+(form=='pay'?'':' alt')}
+  bd.textContent='+ دين';bp.textContent='+ تسديد';
+  bd.onclick=function(){form='debt';sync()};bp.onclick=function(){form='pay';sync()};
+  sync();wrap.appendChild(bd);wrap.appendChild(bp);
+  h3.parentNode.replaceChild(wrap,h3);
  }
 };
 
@@ -61,6 +85,7 @@ function showSet(){
  $('sh').innerHTML='<div class="sheet"><div>'
  +'<div class="row" style="margin-bottom:14px"><h3 style="margin:0">⚙ الإعدادات</h3><button class="btn alt sm" onclick="closeSh()">✕</button></div>'
  +'<div class="card"><b>النسخ الاحتياطي</b><p class="mut">'+S.debts.length+' سجل دين • '+S.maint.length+' عملية صيانة</p>'
+ +'<button class="btn" style="width:100%;margin-bottom:10px" onclick="bkSave()">حفظ نسخة على الجهاز</button>'
  +'<button class="btn" style="width:100%;margin-bottom:10px" onclick="bkShare()">مشاركة نسخة (بلوتوث / واي فاي / واتساب)</button>'
  +'<button class="btn alt" style="width:100%" onclick="document.getElementById(\'bkf\').click()">استعادة من ملف</button>'
  +'<p class="mut" id="bkmsg"></p></div>'
@@ -68,12 +93,14 @@ function showSet(){
  +'</div></div>';
 }
 
+function bkName(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return 'ledger-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json'}
+function bkData(){return JSON.stringify({app:'debt-ledger',v:1,date:Date.now(),debts:S.debts,maint:S.maint})}
+function dl(name,data){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click()}
 window.bkShare=function(){
- var d=new Date(),p=function(n){return String(n).padStart(2,'0')};
- var name='ledger-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json';
- var data=JSON.stringify({app:'debt-ledger',v:1,date:Date.now(),debts:S.debts,maint:S.maint});
- if(window.AndroidBridge){AndroidBridge.shareFile(name,data)}
- else{var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click()}
+ if(window.AndroidBridge)AndroidBridge.shareFile(bkName(),bkData());else dl(bkName(),bkData());
+};
+window.bkSave=function(){
+ if(window.AndroidBridge&&AndroidBridge.saveFile)AndroidBridge.saveFile(bkName(),bkData());else dl(bkName(),bkData());
 };
 window.bkRead=function(inp){
  var f=inp.files&&inp.files[0];if(!f)return;

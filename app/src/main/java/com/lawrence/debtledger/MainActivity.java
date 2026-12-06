@@ -10,6 +10,7 @@ import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
+import android.widget.Toast;
 
 import androidx.core.content.FileProvider;
 
@@ -17,12 +18,15 @@ import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.InputStream;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 
 public class MainActivity extends Activity {
     private static final int PICK = 1;
+    private static final int SAVE = 2;
     private WebView web;
     private ValueCallback<Uri[]> chooserCb;
+    private String pendingData;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -80,12 +84,29 @@ public class MainActivity extends Activity {
             }
             chooserCb.onReceiveValue(r);
             chooserCb = null;
+        } else if (req == SAVE) {
+            if (res == RESULT_OK && data != null && data.getData() != null && pendingData != null) {
+                try {
+                    OutputStream os = getContentResolver().openOutputStream(data.getData(), "wt");
+                    os.write(pendingData.getBytes(StandardCharsets.UTF_8));
+                    os.close();
+                    Toast.makeText(this, "تم حفظ النسخة", Toast.LENGTH_SHORT).show();
+                } catch (Exception e) {
+                    Toast.makeText(this, "تعذّر الحفظ", Toast.LENGTH_SHORT).show();
+                }
+            }
+            pendingData = null;
         }
     }
 
     @Override
     public void onBackPressed() {
-        if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+        web.evaluateJavascript("(window.__back?window.__back():false)", new ValueCallback<String>() {
+            @Override
+            public void onReceiveValue(String v) {
+                if (!"true".equals(v)) MainActivity.this.finish();
+            }
+        });
     }
 
     private class Bridge {
@@ -113,6 +134,21 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 // ignore
             }
+        }
+
+        @JavascriptInterface
+        public void saveFile(final String name, String data) {
+            pendingData = data;
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent i = new Intent(Intent.ACTION_CREATE_DOCUMENT);
+                    i.addCategory(Intent.CATEGORY_OPENABLE);
+                    i.setType("application/json");
+                    i.putExtra(Intent.EXTRA_TITLE, name);
+                    startActivityForResult(i, SAVE);
+                }
+            });
         }
 
         @JavascriptInterface
