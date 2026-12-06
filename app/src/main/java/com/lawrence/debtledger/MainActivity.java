@@ -2,8 +2,15 @@ package com.lawrence.debtledger;
 
 import android.app.Activity;
 import android.content.Intent;
+import android.graphics.Bitmap;
+import android.graphics.BitmapFactory;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Rect;
+import android.graphics.pdf.PdfDocument;
 import android.net.Uri;
 import android.os.Bundle;
+import android.util.Base64;
 import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
@@ -109,6 +116,14 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void shareUri(Uri u, String type, String title) {
+        Intent send = new Intent(Intent.ACTION_SEND);
+        send.setType(type);
+        send.putExtra(Intent.EXTRA_STREAM, u);
+        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        startActivity(Intent.createChooser(send, title));
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void shareFile(String name, String data) {
@@ -124,15 +139,51 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Intent send = new Intent(Intent.ACTION_SEND);
-                        send.setType("application/json");
-                        send.putExtra(Intent.EXTRA_STREAM, u);
-                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                        startActivity(Intent.createChooser(send, "مشاركة النسخة"));
+                        shareUri(u, "application/json", "مشاركة النسخة");
                     }
                 });
             } catch (Exception e) {
                 // ignore
+            }
+        }
+
+        @JavascriptInterface
+        public void shareInvoicePdf(String name, String pages) {
+            try {
+                PdfDocument doc = new PdfDocument();
+                String[] ps = pages.split("\\|");
+                Paint paint = new Paint(Paint.FILTER_BITMAP_FLAG);
+                for (int i = 0; i < ps.length; i++) {
+                    byte[] b = Base64.decode(ps[i], Base64.DEFAULT);
+                    Bitmap bm = BitmapFactory.decodeByteArray(b, 0, b.length);
+                    PdfDocument.PageInfo pi = new PdfDocument.PageInfo.Builder(595, 842, i + 1).create();
+                    PdfDocument.Page pg = doc.startPage(pi);
+                    pg.getCanvas().drawBitmap(bm, null, new Rect(0, 0, 595, 842), paint);
+                    doc.finishPage(pg);
+                    bm.recycle();
+                }
+                File dir = new File(getCacheDir(), "backup");
+                dir.mkdirs();
+                String safe = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                File f = new File(dir, safe);
+                FileOutputStream fo = new FileOutputStream(f);
+                doc.writeTo(fo);
+                fo.close();
+                doc.close();
+                final Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        shareUri(u, "application/pdf", "مشاركة الفاتورة");
+                    }
+                });
+            } catch (Exception e) {
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Toast.makeText(MainActivity.this, "تعذّر إنشاء الفاتورة", Toast.LENGTH_SHORT).show();
+                    }
+                });
             }
         }
 
@@ -147,19 +198,6 @@ public class MainActivity extends Activity {
                     i.setType("application/json");
                     i.putExtra(Intent.EXTRA_TITLE, name);
                     startActivityForResult(i, SAVE);
-                }
-            });
-        }
-
-        @JavascriptInterface
-        public void shareText(final String text) {
-            runOnUiThread(new Runnable() {
-                @Override
-                public void run() {
-                    Intent send = new Intent(Intent.ACTION_SEND);
-                    send.setType("text/plain");
-                    send.putExtra(Intent.EXTRA_TEXT, text);
-                    startActivity(Intent.createChooser(send, "مشاركة الفاتورة"));
                 }
             });
         }
