@@ -11,7 +11,7 @@ function invData(k){
  var nm=names()[k]||k,rows=[],T={SP:{d:0,p:0,m:0},USD:{d:0,p:0,m:0}};
  S.debts.forEach(function(x){if(key(x.name)!=k)return;
   T[x.cur][x.type=='debt'?'d':'p']+=x.amt;
-  rows.push({t:x.date,k:x.type,a:x.amt,c:x.cur,n:x.note||'—'})});
+  rows.push({t:x.date,k:x.ret?'ret':x.type,a:x.amt,c:x.cur,n:x.note||'',items:x.items||[]})});
  S.maint.forEach(function(x){if(key(x.name)!=k)return;
   if(!x.paid)T[x.cur].m+=x.cost;
   rows.push({t:x.date,k:'maint',a:x.cost,c:x.cur,x:x})});
@@ -31,7 +31,7 @@ function wrapT(cx,text,maxW){
  return out;
 }
 function rr(cx,x,y,w,h,r,f){cx.beginPath();cx.moveTo(x+r,y);cx.arcTo(x+w,y,x+w,y+h,r);cx.arcTo(x+w,y+h,x,y+h,r);cx.arcTo(x,y+h,x,y,r);cx.arcTo(x,y,x+w,y,r);cx.closePath();cx.fillStyle=f;cx.fill()}
-var PL={debt:['دين','#fee2e2','#b91c1c'],pay:['تسديد','#dcfce7','#15803d'],maint:['صيانة','#dbeafe','#1d4ed8']};
+var PL={debt:['دين','#fee2e2','#b91c1c'],pay:['تسديد','#dcfce7','#15803d'],ret:['إرجاع','#ffedd5','#c2410c'],maint:['صيانة','#dbeafe','#1d4ed8']};
 function invPages(k){
  var d=invData(k),sh=S.shop||{},W=1240,H=1754,M=70,R=W-M,pages=[],cx,y;
  var now=new Date(),p2=function(n){return String(n).padStart(2,'0')};
@@ -81,7 +81,12 @@ function invPages(k){
    if(x.problem)add('المشكلة: '+x.problem,0,MUT);
    if(x.acc)add('الملحقات: '+x.acc,0,MUT);
    add(x.paid?'الحالة: مدفوعة':'الحالة: غير مدفوعة',1,x.paid?'#15803d':'#b91c1c');
-  }else add(r.n,0,INK);
+  }else{
+   var hasIt=r.items&&r.items.length;
+   if(hasIt)add('الأصناف: '+r.items.map(function(l){return l.name+' ×'+num(l.qty)}).join('، '),1,INK);
+   if(r.n)add(r.n,0,hasIt?MUT:INK);
+   else if(!hasIt)add('—',0,INK);
+  }
   return o;
  }
  np(true);
@@ -94,7 +99,7 @@ function invPages(k){
   rr(cx,C.type.r-14-pw,y+14,pw,46,23,p[1]);cx.fillStyle=p[2];cx.textAlign='center';cx.fillText(p[0],C.type.r-14-pw/2,y+24);
   cx.textAlign='right';
   L.forEach(function(l,j){cx.font=(l.b?'bold ':'')+'27px sans-serif';cx.fillStyle=l.c;cx.fillText(l.s,C.det.r-14,y+20+j*38)});
-  cx.font='bold 30px sans-serif';cx.fillStyle=r.k=='pay'?'#15803d':(r.k=='debt'?'#b91c1c':INK);cx.fillText(money(r.a,r.c),C.amt.r-14,y+18);
+  cx.font='bold 30px sans-serif';cx.fillStyle=(r.k=='pay'||r.k=='ret')?'#15803d':(r.k=='debt'?'#b91c1c':INK);cx.fillText(money(r.a,r.c),C.amt.r-14,y+18);
   cx.fillStyle=LINE;cx.fillRect(M,y+rh-1,R-M,2);
   y+=rh;
  });
@@ -107,7 +112,7 @@ function invPages(k){
   if(y+bh>H-170){np(false);y+=10}
   var t=d.T[c],rem=t.d-t.p+t.m,bw=580;
   rr(cx,M,y,bw,bh,20,'#f3f7f6');
-  [['إجمالي الديون',money(t.d,c)],['إجمالي التسديد',money(t.p,c)],['صيانة غير مدفوعة',money(t.m,c)]].forEach(function(rw,i){
+  [['إجمالي الديون',money(t.d,c)],['إجمالي التسديد والإرجاع',money(t.p,c)],['صيانة غير مدفوعة',money(t.m,c)]].forEach(function(rw,i){
    cx.font='28px sans-serif';cx.fillStyle=MUT;cx.textAlign='right';cx.fillText(rw[0],M+bw-26,y+18+i*56);
    cx.font='bold 28px sans-serif';cx.fillStyle=INK;cx.textAlign='left';cx.fillText(rw[1],M+26,y+18+i*56);
   });
@@ -176,7 +181,7 @@ window.showSet=function(){
  $('sh').innerHTML='<div class="sheet"><div>'
  +'<div class="row" style="margin-bottom:14px"><h3 style="margin:0">⚙ الإعدادات</h3><button class="btn alt sm" onclick="closeSh()">✕</button></div>'
  +'<div class="card"><b>بيانات المحل</b><label style="display:block;margin-top:8px">اسم المحل</label><input id="f_shop" value="'+esc(sh.name)+'"><label>اسم صاحب العمل</label><input id="f_owner" value="'+esc(sh.owner)+'"><button class="btn full" onclick="shopSave()">حفظ</button><p class="mut" id="shmsg"></p></div>'
- +'<div class="card"><b>سعر الصرف</b><label style="display:block;margin-top:8px">1 دولار = كم ليرة سورية؟ (يُدخل يدوياً)</label><input id="f_rate" type="number" inputmode="decimal" value="'+(S.rate>0?S.rate:'')+'"><button class="btn full" onclick="rateSave()">حفظ السعر</button><p class="mut" id="ratemsg">يظهر في الفواتير مع المجموع بالليرة السورية، وفي أعلى صفحة الديون والصيانة.</p></div>'
+ +'<div class="card"><b>سعر الصرف</b><label style="display:block;margin-top:8px">1 دولار = كم ليرة سورية؟ (يُدخل يدوياً)</label><input id="f_rate" type="number" inputmode="decimal" value="'+(S.rate>0?S.rate:'')+'"><button class="btn full" onclick="rateSave()">حفظ السعر</button><p class="mut" id="ratemsg">يظهر في الفواتير مع المجموع بالليرة السورية، وفي أعلى صفحة الديون والصيانة، ويُستخدم لتحويل أسعار العناصر عند اختلاف العملة.</p></div>'
  +'<div class="card"><b>النسخ الاحتياطي</b><p class="mut">'+S.debts.length+' سجل دين • '+S.maint.length+' عملية صيانة • '+S.items.length+' عنصر مخزون</p>'
  +'<button class="btn full" style="margin-bottom:10px" onclick="bkSave()">حفظ نسخة على الجهاز</button>'
  +'<button class="btn full" style="margin-bottom:10px" onclick="bkShare()">مشاركة نسخة (بلوتوث / واي فاي / واتساب)</button>'
