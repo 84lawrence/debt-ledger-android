@@ -1,13 +1,28 @@
 package com.lawrence.debtledger;
 
 import android.app.Activity;
+import android.content.Intent;
+import android.net.Uri;
 import android.os.Bundle;
+import android.webkit.JavascriptInterface;
+import android.webkit.ValueCallback;
+import android.webkit.WebChromeClient;
 import android.webkit.WebSettings;
 import android.webkit.WebView;
 import android.webkit.WebViewClient;
 
+import androidx.core.content.FileProvider;
+
+import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileOutputStream;
+import java.io.InputStream;
+import java.nio.charset.StandardCharsets;
+
 public class MainActivity extends Activity {
+    private static final int PICK = 1;
     private WebView web;
+    private ValueCallback<Uri[]> chooserCb;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -17,13 +32,87 @@ public class MainActivity extends Activity {
         s.setJavaScriptEnabled(true);
         s.setDomStorageEnabled(true);
         s.setAllowFileAccess(true);
-        web.setWebViewClient(new WebViewClient());
+        web.addJavascriptInterface(new Bridge(), "AndroidBridge");
+        web.setWebChromeClient(new WebChromeClient() {
+            @Override
+            public boolean onShowFileChooser(WebView w, ValueCallback<Uri[]> cb, FileChooserParams p) {
+                if (chooserCb != null) chooserCb.onReceiveValue(null);
+                chooserCb = cb;
+                Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+                i.addCategory(Intent.CATEGORY_OPENABLE);
+                i.setType("*/*");
+                try {
+                    startActivityForResult(Intent.createChooser(i, "اختر ملف النسخة"), PICK);
+                } catch (Exception e) {
+                    chooserCb = null;
+                    return false;
+                }
+                return true;
+            }
+        });
+        web.setWebViewClient(new WebViewClient() {
+            @Override
+            public void onPageFinished(WebView view, String url) {
+                try {
+                    InputStream is = getAssets().open("backup.js");
+                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                    byte[] buf = new byte[4096];
+                    int n;
+                    while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                    is.close();
+                    view.evaluateJavascript(bo.toString("UTF-8"), null);
+                } catch (Exception e) {
+                    // backup UI unavailable
+                }
+            }
+        });
         setContentView(web);
         web.loadUrl("file:///android_asset/index.html");
     }
 
     @Override
+    protected void onActivityResult(int req, int res, Intent data) {
+        super.onActivityResult(req, res, data);
+        if (req == PICK && chooserCb != null) {
+            Uri[] r = null;
+            if (res == RESULT_OK && data != null && data.getData() != null) {
+                r = new Uri[]{data.getData()};
+            }
+            chooserCb.onReceiveValue(r);
+            chooserCb = null;
+        }
+    }
+
+    @Override
     public void onBackPressed() {
         if (web.canGoBack()) web.goBack(); else super.onBackPressed();
+    }
+
+    private class Bridge {
+        @JavascriptInterface
+        public void shareFile(String name, String data) {
+            try {
+                File dir = new File(getCacheDir(), "backup");
+                dir.mkdirs();
+                String safe = name.replaceAll("[^A-Za-z0-9._-]", "_");
+                File f = new File(dir, safe);
+                FileOutputStream fo = new FileOutputStream(f);
+                fo.write(data.getBytes(StandardCharsets.UTF_8));
+                fo.close();
+                final Uri u = FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f);
+                runOnUiThread(new Runnable() {
+                    @Override
+                    public void run() {
+                        Intent send = new Intent(Intent.ACTION_SEND);
+                        send.setType("application/json");
+                        send.putExtra(Intent.EXTRA_STREAM, u);
+                        send.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(send, "مشاركة النسخة"));
+                    }
+                });
+            } catch (Exception e) {
+                // ignore
+            }
+        }
     }
 }
