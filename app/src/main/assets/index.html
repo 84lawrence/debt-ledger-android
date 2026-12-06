@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>دفتر الديون والصيانة</title>
+<style>
+:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#77756e;--ac:#0f6e56;--red:#b3261e;--bd:#e4e2da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--card:#1f1f1d;--tx:#f1efe8;--mut:#9a978d;--ac:#3ecf9f;--red:#f2827a;--bd:#33332f}}
+:root[data-theme="dark"]{--bg:#141413;--card:#1f1f1d;--tx:#f1efe8;--mut:#9a978d;--ac:#3ecf9f;--red:#f2827a;--bd:#33332f}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:84px}
+.tabs{display:flex;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--bd);z-index:5}
+.tabs button{flex:1;padding:14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font-size:16px;font-weight:600}
+.tabs button.on{color:var(--ac);border-color:var(--ac)}
+main{padding:14px;max-width:640px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
+.sum{display:flex;gap:10px}.sum .card{flex:1;margin:0;text-align:center}
+.sum small{color:var(--mut);display:block}.sum b{font-size:20px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.mut{color:var(--mut);font-size:13px}.red{color:var(--red)}.grn{color:var(--ac)}
+input,select,textarea{width:100%;padding:12px;margin:5px 0 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
+label{font-size:13px;color:var(--mut)}
+.btn{padding:12px 16px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:15px;font-weight:600}
+.btn.alt{background:none;color:var(--tx);border:1px solid var(--bd)}
+.btn.sm{padding:7px 12px;font-size:13px}
+.fab{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:18px;width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
+.sheet>div{background:var(--card);width:100%;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px;max-width:640px;margin:auto}
+.chip{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);font-size:12px}
+.two{display:flex;gap:8px}.two>*{flex:1}
+</style>
+</head>
+<body>
+<div class="tabs"><button id="t0" onclick="go(0)">الديون</button><button id="t1" onclick="go(1)">الصيانة</button></div>
+<main id="app"></main>
+<button class="btn fab" onclick="openForm()">+</button>
+<div id="sh"></div>
+<script>
+var S={debts:[],maint:[]},tab=0,cust=null,q='',armed=null,form=null;
+try{var raw=localStorage.getItem('ledger_v1');if(raw)S=JSON.parse(raw)}catch(e){}
+function save(){try{localStorage.setItem('ledger_v1',JSON.stringify(S))}catch(e){}}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function key(n){return String(n).trim().toLowerCase()}
+function num(n){return Number(n).toLocaleString('en-US')}
+function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function tot(k){var t={SP:0,USD:0};
+S.debts.forEach(function(d){if(key(d.name)==k)t[d.cur]+=d.type=='debt'?d.amt:-d.amt});
+S.maint.forEach(function(m){if(key(m.name)==k&&!m.paid)t[m.cur]+=m.cost});return t}
+function fmt(t){var p=[];if(t.SP)p.push(num(t.SP)+' SP');if(t.USD)p.push(num(t.USD)+' $');return p.length?p.join(' + '):'0'}
+function names(){var m={};S.debts.concat(S.maint).forEach(function(r){var k=key(r.name);if(k&&!m[k])m[k]=r.name.trim()});return m}
+function hasDebt(k){return S.debts.some(function(d){return key(d.name)==k})}
+function go(i){tab=i;cust=null;armed=null;render()}
+function render(){
+document.getElementById('t0').className=tab==0?'on':'';document.getElementById('t1').className=tab==1?'on':'';
+var h='';
+if(tab==0&&!cust){
+var all={SP:0,USD:0},nm=names();
+Object.keys(nm).forEach(function(k){var t=tot(k);all.SP+=t.SP;all.USD+=t.USD});
+h+='<div class="sum"><div class="card"><small>إجمالي SP</small><b class="'+(all.SP>0?'red':'')+'">'+num(all.SP)+'</b></div><div class="card"><small>إجمالي $</small><b class="'+(all.USD>0?'red':'')+'">'+num(all.USD)+'</b></div></div><div style="height:10px"></div>';
+h+='<input placeholder="بحث عن عميل" value="'+esc(q)+'" oninput="q=this.value;render()" id="qi">';
+var ks=Object.keys(nm).filter(function(k){return k.indexOf(key(q))>-1});
+if(!ks.length)h+='<p class="mut" style="text-align:center">لا يوجد عملاء بعد. اضغط + للإضافة.</p>';
+ks.forEach(function(k){var t=tot(k),open=t.SP>0||t.USD>0;
+h+='<div class="card" onclick="cust=\''+esc(k).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\';render()"><div class="row"><b>'+esc(nm[k])+'</b><b class="'+(open?'red':'grn')+'">'+esc(fmt(t))+'</b></div></div>'});
+}else if(tab==0&&cust){
+var nm2=names(),t=tot(cust);
+h+='<button class="btn alt sm" onclick="cust=null;render()">→ رجوع</button><div style="height:10px"></div>';
+h+='<div class="card"><div class="row"><b style="font-size:18px">'+esc(nm2[cust]||cust)+'</b></div><p class="mut" style="margin:8px 0 2px">الإجمالي المستحق (ديون + صيانة غير مدفوعة)</p><b style="font-size:22px" class="'+((t.SP>0||t.USD>0)?'red':'grn')+'">'+esc(fmt(t))+'</b></div>';
+h+='<div class="two" style="margin-bottom:12px"><button class="btn" onclick="openForm(\'debt\',cust)">+ دين</button><button class="btn alt" onclick="openForm(\'pay\',cust)">+ تسديد</button></div>';
+var items=[];
+S.debts.forEach(function(d){if(key(d.name)==cust)items.push({k:'d',r:d,t:d.date})});
+S.maint.forEach(function(m){if(key(m.name)==cust)items.push({k:'m',r:m,t:m.date})});
+items.sort(function(a,b){return b.t-a.t});
+items.forEach(function(it){var r=it.r,dt=new Date(r.date).toLocaleDateString('ar-SY');
+if(it.k=='d'){h+='<div class="card"><div class="row"><b class="'+(r.type=='debt'?'red':'grn')+'">'+(r.type=='debt'?'دين ':'تسديد ')+num(r.amt)+' '+(r.cur=='SP'?'SP':'$')+'</b><span class="mut">'+dt+'</span></div>'+(r.note?'<div class="mut">'+esc(r.note)+'</div>':'')+'<div style="margin-top:8px"><button class="btn alt sm" onclick="del(\''+r.id+'\',\'d\')">'+(armed==r.id?'تأكيد الحذف؟':'حذف')+'</button></div></div>'}
+else{h+='<div class="card"><div class="row"><b>🔧 '+esc(r.device)+'</b><span class="mut">'+dt+'</span></div><div class="mut">'+esc(r.problem)+'</div><div class="row" style="margin-top:6px"><span>'+num(r.cost)+' '+(r.cur=='SP'?'SP':'$')+'</span><span class="chip">'+(r.paid?'مدفوعة':'غير مدفوعة')+'</span></div></div>'}});
+}else{
+if(!S.maint.length)h+='<p class="mut" style="text-align:center">لا توجد عمليات صيانة. اضغط + للإضافة.</p>';
+S.maint.slice().sort(function(a,b){return b.date-a.date}).forEach(function(m){var k=key(m.name),dt=new Date(m.date).toLocaleDateString('ar-SY');
+h+='<div class="card"><div class="row"><b>'+esc(m.name)+'</b><span class="mut">'+dt+'</span></div>';
+if(hasDebt(k))h+='<div style="margin:6px 0"><span class="chip red">إجمالي ديونه: '+esc(fmt(tot(k)))+'</span></div>';
+h+='<div>📱 '+esc(m.device)+'</div>'+(m.acc?'<div class="mut">الملحقات: '+esc(m.acc)+'</div>':'')+'<div class="mut">المشكلة: '+esc(m.problem)+'</div>';
+h+='<div class="row" style="margin-top:8px"><b>'+num(m.cost)+' '+(m.cur=='SP'?'SP':'$')+'</b><span><button class="btn alt sm" onclick="togglePaid(\''+m.id+'\')">'+(m.paid?'↩ غير مدفوعة':'✓ تم الدفع')+'</button> <button class="btn alt sm" onclick="del(\''+m.id+'\',\'m\')">'+(armed==m.id?'تأكيد؟':'حذف')+'</button></span></div></div>'});
+}
+var a=document.getElementById('app'),had=document.activeElement&&document.activeElement.id=='qi';
+a.innerHTML=h;
+if(had){var i=document.getElementById('qi');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+}
+function del(id,k){if(armed!=id){armed=id;render();return}
+armed=null;if(k=='d')S.debts=S.debts.filter(function(x){return x.id!=id});else S.maint=S.maint.filter(function(x){return x.id!=id});save();render()}
+function togglePaid(id){S.maint.forEach(function(m){if(m.id==id)m.paid=!m.paid});save();render()}
+function cur(sel){return '<label>العملة</label><select id="f_cur"><option value="SP"'+(sel=='SP'?' selected':'')+'>SP</option><option value="USD"'+(sel=='USD'?' selected':'')+'>$</option></select>'}
+function openForm(type,name){
+if(!type)type=tab==1?'maint':'debt';
+var nm=names(),dl='<datalist id="nl">'+Object.keys(nm).map(function(k){return '<option value="'+esc(nm[k])+'">'}).join('')+'</datalist>';
+var nameField='<label>اسم العميل</label><input id="f_name" list="nl" value="'+esc(name?(nm[name]||name):'')+'" autocomplete="off">'+dl;
+var h='';form=type;
+if(type=='maint'){
+h='<h3 style="margin-top:0">عملية صيانة</h3>'+nameField+'<label>نوع الجهاز</label><input id="f_dev"><label>الملحقات</label><input id="f_acc" placeholder="شاحن، غطاء، شريحة…"><label>المشكلة</label><textarea id="f_prob" rows="2"></textarea><div class="two"><div><label>التكلفة</label><input id="f_amt" type="number" inputmode="decimal"></div><div>'+cur('SP')+'</div></div>';
+}else{
+h='<h3 style="margin-top:0">'+(type=='pay'?'تسديد':'دين جديد')+'</h3>'+nameField+'<div class="two"><div><label>المبلغ</label><input id="f_amt" type="number" inputmode="decimal"></div><div>'+cur('SP')+'</div></div><label>ملاحظة</label><input id="f_note">';
+}
+h+='<p id="err" class="red"></p><div class="two"><button class="btn" onclick="submitForm()">حفظ</button><button class="btn alt" onclick="closeForm()">إلغاء</button></div>';
+document.getElementById('sh').innerHTML='<div class="sheet"><div>'+h+'</div></div>';
+}
+function closeForm(){document.getElementById('sh').innerHTML='';form=null}
+function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+function submitForm(){
+var name=v('f_name'),amt=parseFloat(v('f_amt')),err=document.getElementById('err');
+if(!name){err.textContent='أدخل اسم العميل';return}
+if(!(amt>=0)||isNaN(amt)){err.textContent=form=='maint'?'أدخل التكلفة':'أدخل المبلغ';return}
+if(form=='maint'){
+if(!v('f_dev')){err.textContent='أدخل نوع الجهاز';return}
+S.maint.push({id:uid(),name:name,device:v('f_dev'),acc:v('f_acc'),problem:v('f_prob'),cost:amt,cur:v('f_cur'),paid:false,date:Date.now()});
+}else{
+S.debts.push({id:uid(),name:name,amt:amt,cur:v('f_cur'),type:form,note:v('f_note'),date:Date.now()});
+}
+save();closeForm();render();
+}
+render();
+</script>
+</body>
+</html>
