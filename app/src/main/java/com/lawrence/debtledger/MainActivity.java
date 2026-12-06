@@ -1,7 +1,12 @@
 package com.lawrence.debtledger;
 
 import android.app.Activity;
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.graphics.Color;
@@ -21,6 +26,8 @@ import android.webkit.WebView;
 import android.webkit.WebViewClient;
 import android.widget.Toast;
 
+import androidx.core.app.NotificationCompat;
+import androidx.core.app.NotificationManagerCompat;
 import androidx.core.content.FileProvider;
 
 import java.io.ByteArrayOutputStream;
@@ -47,6 +54,11 @@ public class MainActivity extends Activity {
         f &= ~View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR;
         if (Build.VERSION.SDK_INT >= 26) f |= View.SYSTEM_UI_FLAG_LIGHT_NAVIGATION_BAR;
         dv.setSystemUiVisibility(f);
+
+        if (Build.VERSION.SDK_INT >= 33
+                && checkSelfPermission("android.permission.POST_NOTIFICATIONS") != PackageManager.PERMISSION_GRANTED) {
+            requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"}, 7);
+        }
 
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -135,6 +147,36 @@ public class MainActivity extends Activity {
     }
 
     private class Bridge {
+        @JavascriptInterface
+        public void notifyLow(String title, String body) {
+            try {
+                String ch = "low_stock";
+                if (Build.VERSION.SDK_INT >= 26) {
+                    NotificationChannel c = new NotificationChannel(ch, "تنبيهات المخزون", NotificationManager.IMPORTANCE_HIGH);
+                    getSystemService(NotificationManager.class).createNotificationChannel(c);
+                }
+                Intent oi = new Intent(MainActivity.this, MainActivity.class);
+                oi.setFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+                PendingIntent pi = PendingIntent.getActivity(MainActivity.this, 0, oi,
+                        PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
+                String first = body.contains("\n") ? body.substring(0, body.indexOf('\n')) + " …" : body;
+                Notification n = new NotificationCompat.Builder(MainActivity.this, ch)
+                        .setSmallIcon(R.drawable.ic_notify)
+                        .setContentTitle(title)
+                        .setContentText(first)
+                        .setStyle(new NotificationCompat.BigTextStyle().bigText(body))
+                        .setPriority(NotificationCompat.PRIORITY_HIGH)
+                        .setContentIntent(pi)
+                        .setAutoCancel(true)
+                        .build();
+                NotificationManagerCompat.from(MainActivity.this).notify(1001, n);
+            } catch (SecurityException e) {
+                // notification permission not granted
+            } catch (Exception e) {
+                // ignore
+            }
+        }
+
         @JavascriptInterface
         public void shareFile(String name, String data) {
             try {

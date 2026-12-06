@@ -36,6 +36,7 @@ function invPages(k){
  var d=invData(k),sh=S.shop||{},W=1240,H=1754,M=70,R=W-M,pages=[],cx,y;
  var now=new Date(),p2=function(n){return String(n).padStart(2,'0')};
  var invNo='INV-'+now.getFullYear()+p2(now.getMonth()+1)+p2(now.getDate())+'-'+p2(now.getHours())+p2(now.getMinutes());
+ var rate=S.rate>0?S.rate:0,usd=d.T.USD,hasU=!!(usd.d||usd.p||usd.m);
  var C={date:{r:R,w:170},type:{r:R-170,w:140},det:{r:R-310,w:560},amt:{r:R-870,w:R-870-M}};
  function band(h){
   var g=cx.createLinearGradient(0,0,W,h);g.addColorStop(0,'#0f766e');g.addColorStop(1,'#134e4a');
@@ -101,7 +102,7 @@ function invPages(k){
  var bh=4*56+16;
  if(y+50+bh>H-170)np(false);
  y+=50;
- var y0=y;
+ var y0=y,pg0=pages.length-1;
  cs.forEach(function(c){
   if(y+bh>H-170){np(false);y+=10}
   var t=d.T[c],rem=t.d-t.p+t.m,bw=580;
@@ -115,12 +116,23 @@ function invPages(k){
   cx.textAlign='left';cx.fillText(money(rem,c),M+30,y+8+3*56+12);
   y+=bh+26;
  });
+ if(rate&&hasU){
+  if(y+110>H-170){np(false);y+=10}
+  var sp=d.T.SP,remSP=sp.d-sp.p+sp.m,remUSD=usd.d-usd.p+usd.m,all=Math.round((remSP+remUSD*rate)*100)/100;
+  rr(cx,M,y,580,92,18,'#134e4a');
+  cx.fillStyle='#fff';cx.textAlign='right';cx.font='bold 29px sans-serif';cx.fillText('المجموع بالليرة السورية',M+580-26,y+14);
+  cx.font='23px sans-serif';cx.fillStyle='#99f6e4';cx.fillText('بسعر صرف: 1 $ = '+num(rate)+' SP',M+580-26,y+54);
+  cx.textAlign='left';cx.fillStyle='#fff';cx.font='bold 36px sans-serif';cx.fillText(money(all,'SP'),M+26,y+26);
+  y+=92+26;
+ }
  if(cs.length){
-  var pg=pages[pages.length-1].getContext('2d');
+  var pg=pages[pg0].getContext('2d');
   pg.direction='rtl';pg.textBaseline='top';pg.textAlign='right';
-  pg.fillStyle=INK;pg.font='bold 26px sans-serif';pg.fillText('ملاحظة',R,y0+6);
+  pg.fillStyle=INK;pg.font='bold 26px sans-serif';pg.fillText('ملاحظات',R,y0+6);
   pg.fillStyle=MUT;pg.font='25px sans-serif';
-  wrapT(pg,'هذه الفاتورة بيان حساب بجميع العمليات المسجلة حتى تاريخ إصدارها.',480).forEach(function(s,i){pg.fillText(s,R,y0+46+i*36)});
+  var nl=wrapT(pg,'هذه الفاتورة بيان حساب بجميع العمليات المسجلة حتى تاريخ إصدارها.',480);
+  if(rate)nl.push('سعر صرف الدولار: 1 $ = '+num(rate)+' SP');
+  nl.forEach(function(s,i){pg.fillText(s,R,y0+46+i*36)});
  }
  pages.forEach(function(cv,i){
   var x=cv.getContext('2d');x.direction='rtl';x.textBaseline='top';
@@ -164,7 +176,8 @@ window.showSet=function(){
  $('sh').innerHTML='<div class="sheet"><div>'
  +'<div class="row" style="margin-bottom:14px"><h3 style="margin:0">⚙ الإعدادات</h3><button class="btn alt sm" onclick="closeSh()">✕</button></div>'
  +'<div class="card"><b>بيانات المحل</b><label style="display:block;margin-top:8px">اسم المحل</label><input id="f_shop" value="'+esc(sh.name)+'"><label>اسم صاحب العمل</label><input id="f_owner" value="'+esc(sh.owner)+'"><button class="btn full" onclick="shopSave()">حفظ</button><p class="mut" id="shmsg"></p></div>'
- +'<div class="card"><b>النسخ الاحتياطي</b><p class="mut">'+S.debts.length+' سجل دين • '+S.maint.length+' عملية صيانة</p>'
+ +'<div class="card"><b>سعر الصرف</b><label style="display:block;margin-top:8px">1 دولار = كم ليرة سورية؟ (يُدخل يدوياً)</label><input id="f_rate" type="number" inputmode="decimal" value="'+(S.rate>0?S.rate:'')+'"><button class="btn full" onclick="rateSave()">حفظ السعر</button><p class="mut" id="ratemsg">يظهر في الفواتير مع المجموع بالليرة السورية، وفي أعلى صفحة الديون والصيانة.</p></div>'
+ +'<div class="card"><b>النسخ الاحتياطي</b><p class="mut">'+S.debts.length+' سجل دين • '+S.maint.length+' عملية صيانة • '+S.items.length+' عنصر مخزون</p>'
  +'<button class="btn full" style="margin-bottom:10px" onclick="bkSave()">حفظ نسخة على الجهاز</button>'
  +'<button class="btn full" style="margin-bottom:10px" onclick="bkShare()">مشاركة نسخة (بلوتوث / واي فاي / واتساب)</button>'
  +'<button class="btn alt full" onclick="document.getElementById(\'bkf\').click()">استعادة من ملف (أي امتداد)</button>'
@@ -176,10 +189,15 @@ window.shopSave=function(){
  S.shop={name:$('f_shop').value.trim(),owner:$('f_owner').value.trim()};
  save();msg('shmsg','تم الحفظ');render();
 };
+window.rateSave=function(){
+ var r=parseFloat($('f_rate').value);
+ S.rate=(r>0)?r:0;
+ save();msg('ratemsg',S.rate?'تم حفظ السعر: 1 $ = '+num(S.rate)+' SP':'تم مسح السعر');render();
+};
 
 /* ===== النسخ الاحتياطي ===== */
 function bkName(){var d=new Date(),p=function(n){return String(n).padStart(2,'0')};return 'ledger-'+d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'.json'}
-function bkData(){return JSON.stringify({app:'debt-ledger',v:1,date:Date.now(),shop:S.shop,debts:S.debts,maint:S.maint})}
+function bkData(){return JSON.stringify({app:'debt-ledger',v:2,date:Date.now(),shop:S.shop,rate:S.rate,debts:S.debts,maint:S.maint,items:S.items})}
 function dl(name,data){var a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'application/json'}));a.download=name;a.click()}
 window.bkShare=function(){if(window.AndroidBridge)AndroidBridge.shareFile(bkName(),bkData());else dl(bkName(),bkData())};
 window.bkSave=function(){if(window.AndroidBridge&&AndroidBridge.saveFile)AndroidBridge.saveFile(bkName(),bkData());else dl(bkName(),bkData())};
@@ -225,16 +243,16 @@ function parseAny(text){
  if(text.indexOf('\u0000')>-1)throw 'bin';
  var o=null;try{o=JSON.parse(text)}catch(e){}
  if(o&&typeof o=='object'){
-  if(Array.isArray(o.debts)&&Array.isArray(o.maint))return{own:true,debts:o.debts,maint:o.maint,shop:o.shop};
+  if(Array.isArray(o.debts)&&Array.isArray(o.maint))return{own:true,debts:o.debts,maint:o.maint,items:Array.isArray(o.items)?o.items:[],rate:o.rate,shop:o.shop};
   var res=[];recs(o,[],0).forEach(function(l){l.forEach(function(r){var m=mapRec(r);if(m)res.push(m)})});
-  if(res.length)return{debts:res,maint:[]};
+  if(res.length)return{debts:res,maint:[],items:[]};
   throw 'shape';
  }
  var first=text.split(/\r?\n/)[0],best=',',bc=0;
  [',',';','\t','|'].forEach(function(d){var c=first.split(d).length;if(c>bc){bc=c;best=d}});
  var rows=csvRows(text,best),hd=rows[0].map(function(s){return s.trim()}),out=[];
  rows.slice(1).forEach(function(r){var ob={};hd.forEach(function(k,i){ob[k]=r[i]});var m=mapRec(ob);if(m)out.push(m)});
- if(out.length)return{debts:out,maint:[]};
+ if(out.length)return{debts:out,maint:[],items:[]};
  throw 'shape';
 }
 function bkFail(e){
@@ -250,7 +268,7 @@ window.bkRead=function(inp){
  var r=new FileReader();r.onload=function(){done(r.result,false)};r.readAsText(f);inp.value='';
 };
 function bkAsk(){
- var own=bkP.own,h='<h3 style="margin-top:0">استعادة نسخة</h3><p>تم التعرّف على '+bkP.debts.length+' سجل دين'+(own?' و '+bkP.maint.length+' عملية صيانة':'')+'.</p>';
+ var own=bkP.own,h='<h3 style="margin-top:0">استعادة نسخة</h3><p>تم التعرّف على '+bkP.debts.length+' سجل دين'+(own?' و '+bkP.maint.length+' عملية صيانة و '+bkP.items.length+' عنصر مخزون':'')+'.</p>';
  if(!own){
   h+='<p class="mut">ملف من تطبيق آخر، هذه أول السجلات للتأكد من صحة القراءة:</p>';
   bkP.debts.slice(0,4).forEach(function(d){h+='<div class="card" style="padding:10px"><div class="row"><b>'+esc(d.name)+'</b><span class="'+(d.type=='debt'?'red':'grn')+'">'+(d.type=='debt'?'دين ':'تسديد ')+money(d.amt,d.cur)+'</span></div>'+(d.note?'<div class="mut">'+esc(d.note)+'</div>':'')+'</div>'});
@@ -261,12 +279,18 @@ function bkAsk(){
  $('sh').innerHTML='<div class="sheet"><div>'+h+'</div></div>';
 }
 window.bkApply=function(mode){
- if(mode=='replace'){S.debts=bkP.debts;S.maint=bkP.maint;if(bkP.shop)S.shop=bkP.shop}
- else{
-  var di={},mi={};S.debts.forEach(function(x){di[x.id]=1});S.maint.forEach(function(x){mi[x.id]=1});
+ if(mode=='replace'){
+  S.debts=bkP.debts;S.maint=bkP.maint;S.items=bkP.items||[];
+  if(bkP.shop)S.shop=bkP.shop;
+  S.rate=bkP.rate>0?bkP.rate:0;
+ }else{
+  var di={},mi={},ii={};
+  S.debts.forEach(function(x){di[x.id]=1});S.maint.forEach(function(x){mi[x.id]=1});S.items.forEach(function(x){ii[x.id]=1});
   bkP.debts.forEach(function(x){if(!di[x.id])S.debts.push(x)});
   bkP.maint.forEach(function(x){if(!mi[x.id])S.maint.push(x)});
+  (bkP.items||[]).forEach(function(x){if(!ii[x.id])S.items.push(x)});
   if(bkP.shop&&!(S.shop&&S.shop.name))S.shop=bkP.shop;
+  if(!(S.rate>0)&&bkP.rate>0)S.rate=bkP.rate;
  }
  save();bkP=null;closeSh();render();
 };
