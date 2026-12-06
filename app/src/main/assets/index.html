@@ -5,118 +5,189 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>دفتر الديون والصيانة</title>
 <style>
-:root{--bg:#f6f5f1;--card:#fff;--tx:#1d1d1b;--mut:#77756e;--ac:#0f6e56;--red:#b3261e;--bd:#e4e2da;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#141413;--card:#1f1f1d;--tx:#f1efe8;--mut:#9a978d;--ac:#3ecf9f;--red:#f2827a;--bd:#33332f}}
-:root[data-theme="dark"]{--bg:#141413;--card:#1f1f1d;--tx:#f1efe8;--mut:#9a978d;--ac:#3ecf9f;--red:#f2827a;--bd:#33332f}
-*{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--tx);font-family:system-ui,-apple-system,"Segoe UI",Tahoma,sans-serif;padding-bottom:84px}
-.tabs{display:flex;position:sticky;top:env(safe-area-inset-top,0px);background:var(--bg);border-bottom:1px solid var(--bd);z-index:5}
-.tabs button{flex:1;padding:14px;background:none;border:0;border-bottom:3px solid transparent;color:var(--mut);font-size:16px;font-weight:600}
-.tabs button.on{color:var(--ac);border-color:var(--ac)}
-main{padding:14px;max-width:640px;margin:auto}
-.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px;margin-bottom:10px}
-.sum{display:flex;gap:10px}.sum .card{flex:1;margin:0;text-align:center}
-.sum small{color:var(--mut);display:block}.sum b{font-size:20px}
+:root{--bg:#f3f6f6;--card:#fff;--tx:#14202b;--mut:#6b7a86;--ac:#0f766e;--btn:#0f766e;--red:#dc2626;--grn:#16a34a;--bd:#e6ecec;--sh:0 6px 22px rgba(15,60,56,.08);--inp:#f3f6f6}
+@media (prefers-color-scheme:dark){:root{--bg:#0e1416;--card:#162023;--tx:#e8f0f0;--mut:#8da0a3;--ac:#2dd4bf;--red:#f87171;--grn:#4ade80;--bd:#243034;--sh:0 6px 22px rgba(0,0,0,.35);--inp:#0e1416}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font-family:"Noto Sans Arabic","Segoe UI",Tahoma,system-ui,sans-serif;padding-bottom:120px}
+.hero{background:linear-gradient(160deg,#0f766e 0%,#115e59 55%,#134e4a 100%);color:#fff;padding:16px 18px 70px;border-radius:0 0 34px 34px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.top small{opacity:.8;font-size:13px;display:block}
+.top h1{margin:2px 0 0;font-size:24px;font-weight:800}
+.ic{width:44px;height:44px;border-radius:14px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:20px;font-family:inherit}
+.sums{display:flex;gap:10px;margin-top:18px}
+.s{flex:1;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.18);border-radius:18px;padding:12px 14px}
+.s small{display:block;opacity:.85;font-size:12px}
+.s b{font-size:22px;display:block;margin-top:2px}
+main{padding:0 14px;margin:-38px auto 0;max-width:640px}
+.card{background:var(--card);border-radius:20px;padding:16px;margin-bottom:12px;box-shadow:var(--sh);border:1px solid var(--bd)}
+.search{width:100%;padding:14px 16px;border-radius:16px;border:1px solid var(--bd);background:var(--card);box-shadow:var(--sh);font-size:16px;color:var(--tx);margin-bottom:14px;font-family:inherit}
+.it{display:flex;align-items:center;gap:12px;background:var(--card);border-radius:20px;padding:14px;margin-bottom:10px;box-shadow:var(--sh);border:1px solid var(--bd)}
+.it:active{transform:scale(.985)}
+.av{width:46px;height:46px;border-radius:15px;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;flex:none}
+.mid{flex:1;min-width:0}
+.mid b{display:block;font-size:16px}
+.mid small{color:var(--mut);font-size:12.5px}
+.amt{font-weight:800;font-size:15px;text-align:left;white-space:nowrap}
+.red{color:var(--red)}.grn{color:var(--grn)}.mut{color:var(--mut);font-size:13px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:8px}
-.mut{color:var(--mut);font-size:13px}.red{color:var(--red)}.grn{color:var(--ac)}
-input,select,textarea{width:100%;padding:12px;margin:5px 0 10px;border:1px solid var(--bd);border-radius:10px;background:var(--bg);color:var(--tx);font-size:16px;font-family:inherit}
-label{font-size:13px;color:var(--mut)}
-.btn{padding:12px 16px;border:0;border-radius:10px;background:var(--ac);color:#fff;font-size:15px;font-weight:600}
-.btn.alt{background:none;color:var(--tx);border:1px solid var(--bd)}
-.btn.sm{padding:7px 12px;font-size:13px}
-.fab{position:fixed;bottom:calc(18px + env(safe-area-inset-bottom,0px));left:18px;width:58px;height:58px;border-radius:50%;font-size:30px;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.25)}
-.sheet{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;z-index:20}
-.sheet>div{background:var(--card);width:100%;max-height:92%;overflow:auto;border-radius:20px 20px 0 0;padding:18px;max-width:640px;margin:auto}
-.chip{display:inline-block;padding:3px 9px;border-radius:99px;background:var(--bg);border:1px solid var(--bd);font-size:12px}
-.two{display:flex;gap:8px}.two>*{flex:1}
+.btn{padding:14px 18px;border:0;border-radius:16px;background:var(--btn);color:#fff;font-size:15px;font-weight:700;font-family:inherit}
+.btn:active{transform:scale(.97)}
+.btn.alt{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.btn.sm{padding:8px 14px;font-size:13px;border-radius:12px}
+.full{width:100%}
+.two{display:flex;gap:10px}.two>*{flex:1}
+.nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:space-around;align-items:center;background:var(--card);border-top:1px solid var(--bd);padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));z-index:10;box-shadow:0 -6px 24px rgba(0,0,0,.06)}
+.nav button{flex:1;background:none;border:0;color:var(--mut);font-size:12px;font-weight:700;display:flex;flex-direction:column;align-items:center;gap:2px;font-family:inherit}
+.nav button i{font-style:normal;font-size:22px}
+.nav button.on{color:var(--ac)}
+.nav .plus{flex:none;width:60px;height:60px;border-radius:20px;background:linear-gradient(135deg,#14b8a6,#0f766e);color:#fff;font-size:32px;margin-top:-34px;box-shadow:0 8px 20px rgba(15,118,110,.45);justify-content:center;font-weight:400}
+.sheet{position:fixed;inset:0;background:rgba(10,20,22,.5);display:flex;align-items:flex-end;z-index:30;animation:fi .2s}
+.sheet>div{background:var(--card);width:100%;max-height:92%;overflow:auto;border-radius:28px 28px 0 0;padding:14px 18px 24px;max-width:640px;margin:auto;animation:up .25s}
+.sheet>div:before{content:"";display:block;width:44px;height:5px;border-radius:9px;background:var(--bd);margin:0 auto 14px}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+@keyframes fi{from{opacity:0}}
+input,select,textarea{width:100%;padding:14px;margin:6px 0 12px;border:1.5px solid var(--bd);border-radius:14px;background:var(--inp);color:var(--tx);font-size:16px;font-family:inherit}
+input:focus,textarea:focus{outline:0;border-color:var(--ac)}
+label{font-size:13px;color:var(--mut);font-weight:600}
+h3{font-size:19px}
+.seg{display:flex;background:var(--inp);border-radius:14px;padding:4px;gap:4px;margin:6px 0 12px}
+.seg button{flex:1;border:0;background:none;padding:11px;border-radius:11px;font-weight:700;color:var(--mut);font-size:15px;font-family:inherit}
+.seg button.on{background:var(--card);color:var(--tx);box-shadow:0 2px 8px rgba(0,0,0,.12)}
+.seg .d.on{color:var(--red)}.seg .p.on{color:var(--grn)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
+.chip{display:inline-block;padding:6px 12px;border-radius:99px;background:var(--inp);border:1px solid var(--bd);font-size:13px;color:var(--tx);font-family:inherit}
+.chip.on{background:var(--btn);color:#fff;border-color:var(--btn)}
+.tl{display:flex;gap:12px;align-items:flex-start;background:var(--card);border-radius:18px;padding:14px;margin-bottom:10px;border:1px solid var(--bd);box-shadow:var(--sh)}
+.dot{width:40px;height:40px;border-radius:13px;display:flex;align-items:center;justify-content:center;flex:none;font-size:18px}
+.dot.r{background:rgba(220,38,38,.12);color:var(--red)}.dot.g{background:rgba(22,163,74,.14);color:var(--grn)}.dot.b{background:rgba(37,99,235,.12)}
+.note{color:var(--mut);font-size:13.5px;margin-top:6px;line-height:1.6}
+.acts{display:flex;gap:16px;margin-top:4px}
+.lnk{background:none;border:0;color:var(--mut);font-size:12.5px;padding:4px 0;font-family:inherit}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;margin-top:6px}
+.pill.ok{background:rgba(22,163,74,.14);color:var(--grn)}.pill.no{background:rgba(220,38,38,.12);color:var(--red)}
+.empty{text-align:center;color:var(--mut);padding:40px 10px;line-height:1.9}
 </style>
 </head>
 <body>
-<div class="tabs"><button id="t0" onclick="go(0)">الديون</button><button id="t1" onclick="go(1)">الصيانة</button></div>
+<header class="hero" id="hero"></header>
 <main id="app"></main>
-<button class="btn fab" onclick="openForm()">+</button>
+<nav class="nav">
+<button id="t0" onclick="go(0)"><i>📒</i>الديون</button>
+<button class="plus" onclick="openForm()">+</button>
+<button id="t1" onclick="go(1)"><i>🔧</i>الصيانة</button>
+</nav>
 <div id="sh"></div>
 <script>
-var S={debts:[],maint:[]},tab=0,cust=null,q='',armed=null,form=null;
-try{var raw=localStorage.getItem('ledger_v1');if(raw)S=JSON.parse(raw)}catch(e){}
+var S={debts:[],maint:[],shop:{name:'',owner:''}},tab=0,cust=null,q='',armed=null,form=null,curSel='SP',LK=[],ACCL=[];
+var ACC=['شاحن','كرتونة','درج sim','بطاقة sd'];
+try{var raw=localStorage.getItem('ledger_v1');if(raw){var P=JSON.parse(raw);if(P&&P.debts&&P.maint)S=P}}catch(e){}
+if(!S.shop)S.shop={name:'',owner:''};
+function $(i){return document.getElementById(i)}
 function save(){try{localStorage.setItem('ledger_v1',JSON.stringify(S))}catch(e){}}
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function key(n){return String(n).trim().toLowerCase()}
 function num(n){return Number(n).toLocaleString('en-US')}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function fd(t){return new Date(t).toLocaleDateString('en-GB')}
+function mny(a,c){return num(a)+' '+(c=='SP'?'SP':'$')+'\u200E'}
 function tot(k){var t={SP:0,USD:0};
 S.debts.forEach(function(d){if(key(d.name)==k)t[d.cur]+=d.type=='debt'?d.amt:-d.amt});
 S.maint.forEach(function(m){if(key(m.name)==k&&!m.paid)t[m.cur]+=m.cost});return t}
-function fmt(t){var p=[];if(t.SP)p.push(num(t.SP)+' SP');if(t.USD)p.push(num(t.USD)+' $');return p.length?p.join(' + '):'0'}
+function fmt(t){var p=[];if(t.SP)p.push(num(t.SP)+' SP');if(t.USD)p.push(num(t.USD)+' $\u200E');return p.length?p.join(' + '):'0'}
 function names(){var m={};S.debts.concat(S.maint).forEach(function(r){var k=key(r.name);if(k&&!m[k])m[k]=r.name.trim()});return m}
 function hasDebt(k){return S.debts.some(function(d){return key(d.name)==k})}
-function go(i){tab=i;cust=null;armed=null;render()}
+function hue(s){var h=0;for(var i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;return h}
+function av(n){return '<div class="av" style="background:hsl('+hue(n)+' 52% 42%)">'+esc(n.trim().charAt(0).toUpperCase())+'</div>'}
+function go(i){tab=i;cust=null;armed=null;q='';render();window.scrollTo(0,0)}
+function openC(i){cust=LK[i];armed=null;render();window.scrollTo(0,0)}
+function closeSh(){$('sh').innerHTML=''}
+function __back(){
+if($('sh').innerHTML.trim()){closeSh();return true}
+if(tab==0&&cust){cust=null;armed=null;render();window.scrollTo(0,0);return true}
+if(tab==1){go(0);return true}
+return false}
+function hero(lab,a,b,title){
+$('hero').innerHTML='<div class="top"><div style="display:flex;align-items:center;gap:10px">'+(cust?'<button class="ic" onclick="__back()">→</button>':'')+'<div><small>'+esc(S.shop.name||'دفتر الديون والصيانة')+'</small><h1>'+esc(title)+'</h1></div></div><button class="ic" onclick="window.showSet&&showSet()">⚙</button></div><div class="sums"><div class="s"><small>'+lab+' · SP</small><b>'+num(a)+'</b></div><div class="s"><small>'+lab+' · $</small><b>'+num(b)+'</b></div></div>';
+}
+function mCard(m,full){
+var pay=m.paid,k=key(m.name);
+var chips=String(m.acc||'').split(/[،,]/).map(function(s){return s.trim()}).filter(Boolean).map(function(s){return '<span class="chip">'+esc(s)+'</span>'}).join(' ');
+return '<div class="tl"><div class="dot b">🔧</div><div class="mid"><b>'+esc(full?m.name:m.device)+'</b><small>'+fd(m.date)+(full?' • '+esc(m.device):'')+'</small>'
++(full&&hasDebt(k)?'<div style="margin-top:6px"><span class="chip">إجمالي ديونه: '+esc(fmt(tot(k)))+'</span></div>':'')
++(chips?'<div class="chips">'+chips+'</div>':'')+(m.problem?'<div class="note">'+esc(m.problem)+'</div>':'')
++'<div class="acts"><button class="lnk" onclick="togglePaid(\''+m.id+'\')">'+(pay?'↩ غير مدفوعة':'✓ تم الدفع')+'</button><button class="lnk" onclick="del(\''+m.id+'\',\'m\')">'+(armed==m.id?'تأكيد الحذف؟':'حذف')+'</button></div></div>'
++'<div class="amt">'+mny(m.cost,m.cur)+'<div><span class="pill '+(pay?'ok':'no')+'">'+(pay?'مدفوعة':'غير مدفوعة')+'</span></div></div></div>';
+}
 function render(){
-document.getElementById('t0').className=tab==0?'on':'';document.getElementById('t1').className=tab==1?'on':'';
-var h='';
+$('t0').className=tab==0?'on':'';$('t1').className=tab==1?'on':'';
+var nm=names(),h='',a=0,b=0,lab='إجمالي المستحق',title=tab==0?'الديون':'الصيانة';
+if(tab==0&&!cust){Object.keys(nm).forEach(function(k){var t=tot(k);a+=t.SP;b+=t.USD})}
+else if(tab==0){var t0=tot(cust);a=t0.SP;b=t0.USD;lab='المستحق';title=nm[cust]||cust}
+else{lab='صيانة غير مدفوعة';S.maint.forEach(function(m){if(!m.paid){if(m.cur=='SP')a+=m.cost;else b+=m.cost}})}
+hero(lab,a,b,title);
 if(tab==0&&!cust){
-var all={SP:0,USD:0},nm=names();
-Object.keys(nm).forEach(function(k){var t=tot(k);all.SP+=t.SP;all.USD+=t.USD});
-h+='<div class="sum"><div class="card"><small>إجمالي SP</small><b class="'+(all.SP>0?'red':'')+'">'+num(all.SP)+'</b></div><div class="card"><small>إجمالي $</small><b class="'+(all.USD>0?'red':'')+'">'+num(all.USD)+'</b></div></div><div style="height:10px"></div>';
-h+='<input placeholder="بحث عن عميل" value="'+esc(q)+'" oninput="q=this.value;render()" id="qi">';
-var ks=Object.keys(nm).filter(function(k){return k.indexOf(key(q))>-1});
-if(!ks.length)h+='<p class="mut" style="text-align:center">لا يوجد عملاء بعد. اضغط + للإضافة.</p>';
-ks.forEach(function(k){var t=tot(k),open=t.SP>0||t.USD>0;
-h+='<div class="card" onclick="cust=\''+esc(k).replace(/\\/g,'\\\\').replace(/'/g,"\\'")+'\';render()"><div class="row"><b>'+esc(nm[k])+'</b><b class="'+(open?'red':'grn')+'">'+esc(fmt(t))+'</b></div></div>'});
-}else if(tab==0&&cust){
-var nm2=names(),t=tot(cust);
-h+='<button class="btn alt sm" onclick="cust=null;render()">→ رجوع</button><div style="height:10px"></div>';
-h+='<div class="card"><div class="row"><b style="font-size:18px">'+esc(nm2[cust]||cust)+'</b></div><p class="mut" style="margin:8px 0 2px">الإجمالي المستحق (ديون + صيانة غير مدفوعة)</p><b style="font-size:22px" class="'+((t.SP>0||t.USD>0)?'red':'grn')+'">'+esc(fmt(t))+'</b></div>';
+h+='<input class="search" id="qi" placeholder="🔍 ابحث عن عميل" value="'+esc(q)+'" oninput="q=this.value;render()">';
+LK=Object.keys(nm).filter(function(k){return k.indexOf(key(q))>-1});
+if(!LK.length)h+='<div class="empty"><div style="font-size:48px">📒</div>لا يوجد عملاء بعد<br>اضغط + لإضافة أول دين</div>';
+LK.forEach(function(k,i){var t=tot(k),open=t.SP>0||t.USD>0;
+var n=S.debts.filter(function(d){return key(d.name)==k}).length+S.maint.filter(function(m){return key(m.name)==k}).length;
+h+='<div class="it" onclick="openC('+i+')">'+av(nm[k])+'<div class="mid"><b>'+esc(nm[k])+'</b><small>'+n+' عملية</small></div><div class="amt '+(open?'red':'grn')+'">'+(open?esc(fmt(t)):'مسدّد ✓')+'</div></div>'});
+}else if(tab==0){
 h+='<div class="two" style="margin-bottom:12px"><button class="btn" onclick="openForm(\'debt\',cust)">+ دين</button><button class="btn alt" onclick="openForm(\'pay\',cust)">+ تسديد</button></div>';
+h+='<button class="btn alt full" style="margin-bottom:14px" onclick="window.showInv&&showInv(cust)">🧾 طباعة فاتورة</button>';
 var items=[];
 S.debts.forEach(function(d){if(key(d.name)==cust)items.push({k:'d',r:d,t:d.date})});
 S.maint.forEach(function(m){if(key(m.name)==cust)items.push({k:'m',r:m,t:m.date})});
-items.sort(function(a,b){return b.t-a.t});
-items.forEach(function(it){var r=it.r,dt=new Date(r.date).toLocaleDateString('ar-SY');
-if(it.k=='d'){h+='<div class="card"><div class="row"><b class="'+(r.type=='debt'?'red':'grn')+'">'+(r.type=='debt'?'دين ':'تسديد ')+num(r.amt)+' '+(r.cur=='SP'?'SP':'$')+'</b><span class="mut">'+dt+'</span></div>'+(r.note?'<div class="mut">'+esc(r.note)+'</div>':'')+'<div style="margin-top:8px"><button class="btn alt sm" onclick="del(\''+r.id+'\',\'d\')">'+(armed==r.id?'تأكيد الحذف؟':'حذف')+'</button></div></div>'}
-else{h+='<div class="card"><div class="row"><b>🔧 '+esc(r.device)+'</b><span class="mut">'+dt+'</span></div><div class="mut">'+esc(r.problem)+'</div><div class="row" style="margin-top:6px"><span>'+num(r.cost)+' '+(r.cur=='SP'?'SP':'$')+'</span><span class="chip">'+(r.paid?'مدفوعة':'غير مدفوعة')+'</span></div></div>'}});
+items.sort(function(x,y){return y.t-x.t});
+items.forEach(function(it){var r=it.r;
+if(it.k=='m'){h+=mCard(r,false);return}
+var debt=r.type=='debt';
+h+='<div class="tl"><div class="dot '+(debt?'r':'g')+'">'+(debt?'↗':'↙')+'</div><div class="mid"><b>'+(debt?'دين':'تسديد')+'</b><small>'+fd(r.date)+'</small>'+(r.note?'<div class="note">'+esc(r.note)+'</div>':'')+'<div class="acts"><button class="lnk" onclick="del(\''+r.id+'\',\'d\')">'+(armed==r.id?'تأكيد الحذف؟':'حذف')+'</button></div></div><div class="amt '+(debt?'red':'grn')+'">'+mny(r.amt,r.cur)+'</div></div>'});
 }else{
-if(!S.maint.length)h+='<p class="mut" style="text-align:center">لا توجد عمليات صيانة. اضغط + للإضافة.</p>';
-S.maint.slice().sort(function(a,b){return b.date-a.date}).forEach(function(m){var k=key(m.name),dt=new Date(m.date).toLocaleDateString('ar-SY');
-h+='<div class="card"><div class="row"><b>'+esc(m.name)+'</b><span class="mut">'+dt+'</span></div>';
-if(hasDebt(k))h+='<div style="margin:6px 0"><span class="chip red">إجمالي ديونه: '+esc(fmt(tot(k)))+'</span></div>';
-h+='<div>📱 '+esc(m.device)+'</div>'+(m.acc?'<div class="mut">الملحقات: '+esc(m.acc)+'</div>':'')+'<div class="mut">المشكلة: '+esc(m.problem)+'</div>';
-h+='<div class="row" style="margin-top:8px"><b>'+num(m.cost)+' '+(m.cur=='SP'?'SP':'$')+'</b><span><button class="btn alt sm" onclick="togglePaid(\''+m.id+'\')">'+(m.paid?'↩ غير مدفوعة':'✓ تم الدفع')+'</button> <button class="btn alt sm" onclick="del(\''+m.id+'\',\'m\')">'+(armed==m.id?'تأكيد؟':'حذف')+'</button></span></div></div>'});
+if(!S.maint.length)h+='<div class="empty"><div style="font-size:48px">🔧</div>لا توجد عمليات صيانة<br>اضغط + لإضافة أول عملية</div>';
+S.maint.slice().sort(function(x,y){return y.date-x.date}).forEach(function(m){h+=mCard(m,true)});
 }
-var a=document.getElementById('app'),had=document.activeElement&&document.activeElement.id=='qi';
-a.innerHTML=h;
-if(had){var i=document.getElementById('qi');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
+var had=document.activeElement&&document.activeElement.id=='qi';
+$('app').innerHTML=h;
+if(had){var i=$('qi');i.focus();i.setSelectionRange(i.value.length,i.value.length)}
 }
 function del(id,k){if(armed!=id){armed=id;render();return}
 armed=null;if(k=='d')S.debts=S.debts.filter(function(x){return x.id!=id});else S.maint=S.maint.filter(function(x){return x.id!=id});save();render()}
 function togglePaid(id){S.maint.forEach(function(m){if(m.id==id)m.paid=!m.paid});save();render()}
-function cur(sel){return '<label>العملة</label><select id="f_cur"><option value="SP"'+(sel=='SP'?' selected':'')+'>SP</option><option value="USD"'+(sel=='USD'?' selected':'')+'>$</option></select>'}
+function accList(){var l=ACC.slice();S.maint.forEach(function(m){String(m.acc||'').split(/[،,]/).forEach(function(t){t=t.trim();if(t&&l.indexOf(t)<0)l.push(t)})});return l}
+function accCur(){var e=$('f_acc');return e?e.value.split(/[،,]/).map(function(s){return s.trim()}).filter(Boolean):[]}
+function accSync(){var c=accCur();ACCL.forEach(function(t,i){var e=$('ac'+i);if(e)e.className='chip'+(c.indexOf(t)>-1?' on':'')})}
+function accTog(i){var c=accCur(),t=ACCL[i],j=c.indexOf(t);if(j<0)c.push(t);else c.splice(j,1);$('f_acc').value=c.join('، ');accSync()}
+function setT(t){form=t;$('sgd').className='d'+(t=='debt'?' on':'');$('sgp').className='p'+(t=='pay'?' on':'')}
+function setC(c){curSel=c;var b=$('cseg').children;b[0].className=c=='SP'?'on':'';b[1].className=c=='USD'?'on':''}
 function openForm(type,name){
 if(!type)type=tab==1?'maint':'debt';
+form=type;
 var nm=names(),dl='<datalist id="nl">'+Object.keys(nm).map(function(k){return '<option value="'+esc(nm[k])+'">'}).join('')+'</datalist>';
-var nameField='<label>اسم العميل</label><input id="f_name" list="nl" value="'+esc(name?(nm[name]||name):'')+'" autocomplete="off">'+dl;
-var h='';form=type;
+var nf='<label>اسم العميل</label><input id="f_name" list="nl" value="'+esc(name?(nm[name]||name):'')+'" autocomplete="off">'+dl;
+var cs='<label>العملة</label><div class="seg" id="cseg"><button class="'+(curSel=='SP'?'on':'')+'" onclick="setC(\'SP\')">SP</button><button class="'+(curSel=='USD'?'on':'')+'" onclick="setC(\'USD\')">$</button></div>';
+var h='';
 if(type=='maint'){
-h='<h3 style="margin-top:0">عملية صيانة</h3>'+nameField+'<label>نوع الجهاز</label><input id="f_dev"><label>الملحقات</label><input id="f_acc" placeholder="شاحن، غطاء، شريحة…"><label>المشكلة</label><textarea id="f_prob" rows="2"></textarea><div class="two"><div><label>التكلفة</label><input id="f_amt" type="number" inputmode="decimal"></div><div>'+cur('SP')+'</div></div>';
+ACCL=accList();
+h='<h3 style="margin-top:0">🔧 عملية صيانة</h3>'+nf+'<label>نوع الجهاز</label><input id="f_dev" placeholder="مثال: Samsung A54"><label>الملحقات</label><input id="f_acc" oninput="accSync()" autocomplete="off"><div class="chips" style="margin-top:-4px;margin-bottom:12px">'+ACCL.map(function(t,i){return '<button class="chip" id="ac'+i+'" onclick="accTog('+i+')">'+esc(t)+'</button>'}).join('')+'</div><label>المشكلة</label><textarea id="f_prob" rows="2"></textarea><label>التكلفة</label><input id="f_amt" type="number" inputmode="decimal">'+cs;
 }else{
-h='<h3 style="margin-top:0">'+(type=='pay'?'تسديد':'دين جديد')+'</h3>'+nameField+'<div class="two"><div><label>المبلغ</label><input id="f_amt" type="number" inputmode="decimal"></div><div>'+cur('SP')+'</div></div><label>ملاحظة</label><input id="f_note">';
+h='<div class="seg"><button id="sgd" class="d'+(type=='debt'?' on':'')+'" onclick="setT(\'debt\')">دين</button><button id="sgp" class="p'+(type=='pay'?' on':'')+'" onclick="setT(\'pay\')">تسديد</button></div>'+nf+'<label>المبلغ</label><input id="f_amt" type="number" inputmode="decimal">'+cs+'<label>ملاحظة</label><input id="f_note">';
 }
-h+='<p id="err" class="red"></p><div class="two"><button class="btn" onclick="submitForm()">حفظ</button><button class="btn alt" onclick="closeForm()">إلغاء</button></div>';
-document.getElementById('sh').innerHTML='<div class="sheet"><div>'+h+'</div></div>';
+h+='<p id="err" class="red" style="margin:0 0 10px"></p><div class="two"><button class="btn" onclick="submitForm()">حفظ</button><button class="btn alt" onclick="closeSh()">إلغاء</button></div>';
+$('sh').innerHTML='<div class="sheet"><div>'+h+'</div></div>';
 }
-function closeForm(){document.getElementById('sh').innerHTML='';form=null}
-function v(id){var e=document.getElementById(id);return e?e.value.trim():''}
+function v(id){var e=$(id);return e?e.value.trim():''}
 function submitForm(){
-var name=v('f_name'),amt=parseFloat(v('f_amt')),err=document.getElementById('err');
+var name=v('f_name'),amt=parseFloat(v('f_amt')),err=$('err');
 if(!name){err.textContent='أدخل اسم العميل';return}
 if(!(amt>=0)||isNaN(amt)){err.textContent=form=='maint'?'أدخل التكلفة':'أدخل المبلغ';return}
 if(form=='maint'){
 if(!v('f_dev')){err.textContent='أدخل نوع الجهاز';return}
-S.maint.push({id:uid(),name:name,device:v('f_dev'),acc:v('f_acc'),problem:v('f_prob'),cost:amt,cur:v('f_cur'),paid:false,date:Date.now()});
+S.maint.push({id:uid(),name:name,device:v('f_dev'),acc:v('f_acc'),problem:v('f_prob'),cost:amt,cur:curSel,paid:false,date:Date.now()});
 }else{
-S.debts.push({id:uid(),name:name,amt:amt,cur:v('f_cur'),type:form,note:v('f_note'),date:Date.now()});
+S.debts.push({id:uid(),name:name,amt:amt,cur:curSel,type:form,note:v('f_note'),date:Date.now()});
 }
-save();closeForm();render();
+save();closeSh();render();
 }
 render();
 </script>
