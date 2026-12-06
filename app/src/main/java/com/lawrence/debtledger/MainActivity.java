@@ -62,7 +62,7 @@ public class MainActivity extends Activity {
                     is.close();
                     view.evaluateJavascript(bo.toString("UTF-8"), null);
                 } catch (Exception e) {
-                    // backup UI unavailable
+                    // extras unavailable
                 }
             }
         });
@@ -113,6 +113,19 @@ public class MainActivity extends Activity {
             } catch (Exception e) {
                 // ignore
             }
+        }
+
+        @JavascriptInterface
+        public void shareText(final String text) {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    Intent send = new Intent(Intent.ACTION_SEND);
+                    send.setType("text/plain");
+                    send.putExtra(Intent.EXTRA_TEXT, text);
+                    startActivity(Intent.createChooser(send, "مشاركة الفاتورة"));
+                }
+            });
         }
     }
 }
