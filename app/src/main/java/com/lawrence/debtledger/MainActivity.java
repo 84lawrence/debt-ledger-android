@@ -36,6 +36,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
 
 public class MainActivity extends Activity {
     private static final int PICK = 1;
@@ -146,6 +147,15 @@ public class MainActivity extends Activity {
         startActivity(Intent.createChooser(send, title));
     }
 
+    private void toastUi(final String t) {
+        runOnUiThread(new Runnable() {
+            @Override
+            public void run() {
+                Toast.makeText(MainActivity.this, t, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
     private class Bridge {
         @JavascriptInterface
         public void notifyLow(String title, String body) {
@@ -226,16 +236,48 @@ public class MainActivity extends Activity {
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        shareUri(u, "application/pdf", "مشاركة الفاتورة");
+                        shareUri(u, "application/pdf", "مشاركة الملف");
                     }
                 });
             } catch (Exception e) {
+                toastUi("تعذّر إنشاء الملف");
+            }
+        }
+
+        @JavascriptInterface
+        public void shareImages(String name, String pages) {
+            try {
+                String[] ps = pages.split("\\|");
+                File dir = new File(getCacheDir(), "backup");
+                dir.mkdirs();
+                String base = name.replaceAll("[\\\\/:*?\"<>|]", "_");
+                final ArrayList<Uri> uris = new ArrayList<Uri>();
+                for (int i = 0; i < ps.length; i++) {
+                    byte[] b = Base64.decode(ps[i], Base64.DEFAULT);
+                    File f = new File(dir, base + (ps.length > 1 ? "-" + (i + 1) : "") + ".jpg");
+                    FileOutputStream fo = new FileOutputStream(f);
+                    fo.write(b);
+                    fo.close();
+                    uris.add(FileProvider.getUriForFile(MainActivity.this, getPackageName() + ".fileprovider", f));
+                }
                 runOnUiThread(new Runnable() {
                     @Override
                     public void run() {
-                        Toast.makeText(MainActivity.this, "تعذّر إنشاء الفاتورة", Toast.LENGTH_SHORT).show();
+                        Intent s;
+                        if (uris.size() == 1) {
+                            s = new Intent(Intent.ACTION_SEND);
+                            s.putExtra(Intent.EXTRA_STREAM, uris.get(0));
+                        } else {
+                            s = new Intent(Intent.ACTION_SEND_MULTIPLE);
+                            s.putParcelableArrayListExtra(Intent.EXTRA_STREAM, uris);
+                        }
+                        s.setType("image/jpeg");
+                        s.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+                        startActivity(Intent.createChooser(s, "مشاركة الصورة"));
                     }
                 });
+            } catch (Exception e) {
+                toastUi("تعذّر إنشاء الصورة");
             }
         }
 
