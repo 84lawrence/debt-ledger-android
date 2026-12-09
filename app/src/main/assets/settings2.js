@@ -1,13 +1,4 @@
 (function(){
-var oF=openForm;
-window.openForm=function(type,name){
- oF(type,name);
- var b=document.getElementById('dueBox');
- if(b){
-  var l=b.querySelector('label');
-  if(l)l.textContent='🔔 الاستحقاق (تاريخ استحقاق تحصيل الدين — اختياري)';
- }
-};
 window.extraSettings=function(){
  var d=document.querySelector('#sh .sheet>div');
  if(!d)return;

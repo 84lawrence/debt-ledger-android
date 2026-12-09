@@ -95,6 +95,11 @@ h3{font-size:19px}
 .xl tfoot td{padding:10px 8px;font-weight:800;background:var(--inp);text-align:center}
 .xl td.x{width:38px;text-align:center}
 .xl td.ro{padding:12px 10px;font-size:14px;line-height:1.5;vertical-align:top;-webkit-user-select:none;user-select:none}
+.xl.fit{overflow-x:hidden}
+.xl.fit table{min-width:0;table-layout:fixed}
+.xl.fit th{white-space:normal;font-size:11.5px;padding:8px 3px;text-align:center;line-height:1.3}
+.xl.fit td.ro{font-size:12px;padding:8px 4px;line-height:1.4;word-break:break-word;overflow-wrap:anywhere}
+.xl.fit tfoot td{padding:8px 4px;font-size:12px}
 .setrow{display:flex;align-items:center;gap:12px;padding:14px;border-radius:16px;background:var(--card);border:1px solid var(--bd);margin-bottom:10px;width:100%;font-family:inherit;color:var(--tx);text-align:start}
 .setrow .ico{font-size:22px;width:30px;text-align:center}
 .setrow small{display:block;color:var(--mut);font-size:12.5px}
@@ -110,8 +115,8 @@ h3{font-size:19px}
 <button id="t1" onclick="go(1)"><i>🔧</i>الصيانة</button>
 <button id="t2" onclick="go(2)"><i>📦</i>المخزون</button>
 <button id="t3" onclick="go(3)"><i>🛒</i>البيع</button>
-<button id="t4" onclick="go(4)"><i>📅</i>اليومية</button>
-<button id="t5" onclick="go(5)"><i>📋</i>الجدول</button>
+<button id="t4" onclick="go(4)"><i>🛍</i>مشتريات</button>
+<button id="t5" onclick="go(5)"><i>📋</i>صيانة</button>
 </nav>
 <div id="sh"></div>
 <div class="toast" id="toast" style="display:none"></div>
@@ -158,6 +163,7 @@ function num(n){return Number(n).toLocaleString('en-US')}
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
 function fd(t){return new Date(t).toLocaleDateString('en-GB')}
 function pad(n){return String(n).padStart(2,'0')}
+function fdShort(t){var d=new Date(t);return pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+String(d.getFullYear()).slice(2)}
 function todayKey(){var d=new Date();return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())}
 function keyDate(k){var p=k.split('-');return new Date(+p[0],+p[1]-1,+p[2])}
 function shortD(k){var d=keyDate(k);return pad(d.getDate())+'-'+pad(d.getMonth()+1)+'-'+d.getFullYear()}
@@ -196,7 +202,7 @@ return false}
 function hero(title,cards,conv2){
 $('hero').innerHTML='<div class="top"><div style="display:flex;align-items:center;gap:10px">'+(cust?'<button class="ic" onclick="__back()">→</button>':'')+'<div><small>'+esc(S.shop.name||'دفتر الديون والصيانة')+'</small><h1>'+esc(title)+'</h1></div></div><button class="ic" onclick="openSettings()">⚙</button></div><div class="sums">'+cards.map(function(c){return '<div class="s"><small>'+c[0]+'</small><b>'+c[1]+'</b></div>'}).join('')+'</div>'+(conv2?'<div class="conv">'+conv2+'</div>':'');
 }
-/* ===== التذكير بموعد الاستحقاق ===== */
+/* ===== الاستحقاق والتنبيه ===== */
 function dueInfo(k){
 var t=tot(k),best=null,td=todayKey();
 S.debts.forEach(function(d){if(d.type=='debt'&&d.due&&key(d.name)==k&&t[d.cur]>0){if(!best||d.due<best)best=d.due}});
@@ -239,7 +245,7 @@ return '<div class="tl"><div class="dot b">🔧</div><div class="mid"><b>'+esc(f
 function itemsView(onlyLow){return S.items.filter(function(it){return key(it.name).indexOf(key(q))>-1&&(!onlyLow||low(it))}).sort(function(a,b){return a.name.localeCompare(b.name,'ar')})}
 function lowBanner(){var L=lowItems();return L.length?'<div class="banner">⚠ عناصر وصلت للحد الأدنى: '+L.map(function(x){return esc(x.name)+' ('+num(x.qty)+')'}).join('، ')+'</div>':''}
 function retLines(r){return (r.items||[]).filter(function(l){return l.qty-(l.ret||0)>0})}
-/* ===== الجدول اليومي ===== */
+/* ===== صفحة المشتريات (جدول يومي) ===== */
 function toN(s){s=String(s==null?'':s).replace(/[٠-٩]/g,function(d){return d.charCodeAt(0)-1632}).replace(/[^\d.\-]/g,'');var n=parseFloat(s);return isNaN(n)?0:n}
 function blankRow(){return{id:uid(),sup:'',part:'',type:'',qty:'',ret:''}}
 function rowFilled(r){return !!(String(r.sup||'').trim()||String(r.part||'').trim()||String(r.type||'').trim()||String(r.qty||'').trim()||String(r.ret||'').trim())}
@@ -262,7 +268,7 @@ function dayGo(n){dayK=shiftDay(dayK,n);armed=null;render()}
 function dayPick(v2){if(v2){dayK=v2;armed=null;render()}}
 function render(){
 for(var i=0;i<6;i++)$('t'+i).className=tab==i?'on':'';
-var nm=names(),h='',a=0,b=0,lab='إجمالي المستحق',title=['الديون','الصيانة','المخزون','البيع','اليومية','جدول الصيانة'][tab],cards,conv2='',L5=null,s5={SP:0,USD:0};
+var nm=names(),h='',a=0,b=0,lab='إجمالي المستحق',title=['الديون','الصيانة','المخزون','البيع','مشتريات','صيانة'][tab],cards,conv2='',L5=null,s5={SP:0,USD:0};
 if(tab==5){L5=S.maint.filter(function(m){return key(m.name).indexOf(key(q))>-1}).sort(function(x,y){return y.date-x.date});L5.forEach(function(m){s5[m.cur]+=m.cost})}
 if(tab==0&&!cust){Object.keys(nm).forEach(function(k){var t=tot(k);a+=t.SP;b+=t.USD})}
 else if(tab==0){var t0=tot(cust);a=t0.SP;b=t0.USD;lab='المستحق';title=nm[cust]||cust}
@@ -317,10 +323,10 @@ L3.forEach(function(it){var lw=low(it);
 h+='<div class="it"><div class="mid"><b>'+esc(it.name)+'</b><small>'+mny(it.price,it.cur)+(lw?' • <span class="red">منخفض</span>':'')+'</small></div><button class="stp m'+(Number(it.qty)<=0?' off':'')+'" onclick="qty(\''+it.id+'\',-1)">−</button><div class="qv '+(lw?'red':'')+'">'+num(it.qty)+'</div><button class="stp p" onclick="qty(\''+it.id+'\',1)">+</button></div>'});
 }else if(tab==5){
 h+='<input class="search" id="qi" placeholder="🔍 ابحث عن اسم" value="'+esc(q)+'" oninput="q=this.value;render()">';
-h+='<div class="card" style="padding:0;overflow:hidden"><div class="xl"><table><thead><tr><th>الاسم</th><th>نوع الجهاز</th><th>المشكلة</th><th>التكلفة</th></tr></thead><tbody>';
-if(!L5.length)h+='<tr><td class="ro" colspan="4" style="text-align:center;color:var(--mut)">لا توجد نتائج</td></tr>';
-L5.forEach(function(m){h+='<tr><td class="ro">'+esc(m.name)+'</td><td class="ro">'+esc(m.device)+'</td><td class="ro">'+esc(m.problem||'')+'</td><td class="ro" style="white-space:nowrap">'+mny(m.cost,m.cur)+'</td></tr>'});
-h+='</tbody><tfoot><tr><td colspan="3">المجموع</td><td>'+esc(fmt(s5))+'</td></tr></tfoot></table></div></div>';
+h+='<div class="card" style="padding:0;overflow:hidden"><div class="xl fit"><table><colgroup><col style="width:21%"><col style="width:19%"><col style="width:24%"><col style="width:19%"><col style="width:17%"></colgroup><thead><tr><th>الاسم</th><th>نوع الجهاز</th><th>المشكلة</th><th>التكلفة</th><th>تاريخ الإدخال</th></tr></thead><tbody>';
+if(!L5.length)h+='<tr><td class="ro" colspan="5" style="text-align:center;color:var(--mut)">لا توجد نتائج</td></tr>';
+L5.forEach(function(m){h+='<tr><td class="ro">'+esc(m.name)+'</td><td class="ro">'+esc(m.device)+'</td><td class="ro">'+esc(m.problem||'')+'</td><td class="ro">'+mny(m.cost,m.cur)+'</td><td class="ro" style="text-align:center">'+fdShort(m.date)+'</td></tr>'});
+h+='</tbody><tfoot><tr><td colspan="3">المجموع</td><td colspan="2">'+esc(fmt(s5))+'</td></tr></tfoot></table></div></div>';
 }else{
 var rows=dayRows(dayK),ds=daySums(dayK);
 h+='<div class="card" style="padding:0;overflow:hidden"><div class="dayhd"><button class="dnav" onclick="dayGo(-1)">→</button><div class="dtitle"><b>'+dayLabel(dayK)+'</b><small>اضغط لاختيار تاريخ آخر</small><input type="date" class="dp" value="'+dayK+'" onchange="dayPick(this.value)"></div><button class="dnav" onclick="dayGo(1)">←</button></div>';
@@ -497,7 +503,7 @@ h='<h3 style="margin-top:0">🔧 عملية صيانة</h3>'+nf+'<label>نوع �
 h='<div class="seg"><button id="sgd" class="d'+(type=='debt'?' on':'')+'" onclick="setT(\'debt\')">دين</button><button id="sgp" class="p'+(type=='pay'?' on':'')+'" onclick="setT(\'pay\')">تسديد</button></div>'+nf
 +'<div id="itemsBox" style="'+(type=='debt'?'':'display:none')+'"><label>العناصر المباعة (اختياري — تُخصم من المخزون)</label><input id="f_isr" placeholder="🔍 ابحث عن عنصر من المخزون" oninput="resRender()" autocomplete="off"><div class="resbox" id="resBox"></div><div id="cartBox"></div><div class="mut" id="cartTot" style="margin:6px 0 12px"></div></div>'
 +'<label>المبلغ</label><input id="f_amt" type="number" inputmode="decimal" oninput="amtIn(this)">'+curSeg()+'<label>ملاحظة</label><input id="f_note">'
-+'<div id="dueBox" style="'+(type=='debt'?'':'display:none')+'"><label>🔔 التذكير (تاريخ استحقاق التحصيل — اختياري)</label><div class="two" style="align-items:center"><input id="f_due" type="date" style="margin-bottom:6px"><button class="btn alt sm" style="flex:none" onclick="clrDue()">مسح</button></div><div class="mut" style="margin-bottom:12px">سيصلك إشعار صباح يوم الاستحقاق (9:00) إن بقي على العميل مبلغ.</div></div>';
++'<div id="dueBox" style="'+(type=='debt'?'':'display:none')+'"><label>🔔 الاستحقاق (تاريخ استحقاق تحصيل الدين — اختياري)</label><div class="two" style="align-items:center"><input id="f_due" type="date" style="margin-bottom:6px"><button class="btn alt sm" style="flex:none" onclick="clrDue()">مسح</button></div><div class="mut" style="margin-bottom:12px">سيصلك إشعار صباح يوم الاستحقاق (9:00) إن بقي على العميل مبلغ.</div></div>';
 }
 h+='<p id="err" class="red" style="margin:0 0 10px"></p><div class="two"><button class="btn" onclick="submitForm()">حفظ</button><button class="btn alt" onclick="closeSh()">إلغاء</button></div>';
 $('sh').innerHTML='<div class="sheet"><div>'+h+'</div></div>';
