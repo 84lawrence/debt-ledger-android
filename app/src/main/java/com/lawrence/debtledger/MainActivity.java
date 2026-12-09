@@ -5,6 +5,7 @@ import android.app.Notification;
 import android.app.NotificationChannel;
 import android.app.NotificationManager;
 import android.app.PendingIntent;
+import android.content.DialogInterface;
 import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.graphics.Bitmap;
@@ -13,9 +14,11 @@ import android.graphics.Color;
 import android.graphics.Paint;
 import android.graphics.Rect;
 import android.graphics.pdf.PdfDocument;
+import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.CancellationSignal;
 import android.util.Base64;
 import android.view.View;
 import android.webkit.JavascriptInterface;
@@ -156,7 +159,64 @@ public class MainActivity extends Activity {
         });
     }
 
+    private void jsBio(boolean ok) {
+        web.evaluateJavascript("window.__bioResult&&window.__bioResult(" + ok + ")", null);
+    }
+
+    @android.annotation.TargetApi(28)
+    private void startBio() {
+        if (Build.VERSION.SDK_INT < 28) {
+            jsBio(false);
+            return;
+        }
+        try {
+            BiometricPrompt p = new BiometricPrompt.Builder(this)
+                    .setTitle("فتح التطبيق")
+                    .setNegativeButton("إلغاء", getMainExecutor(), new DialogInterface.OnClickListener() {
+                        @Override
+                        public void onClick(DialogInterface d, int w) {
+                            jsBio(false);
+                        }
+                    })
+                    .build();
+            p.authenticate(new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
+                @Override
+                public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
+                    jsBio(true);
+                }
+
+                @Override
+                public void onAuthenticationError(int c, CharSequence m) {
+                    jsBio(false);
+                }
+            });
+        } catch (Exception e) {
+            jsBio(false);
+        }
+    }
+
     private class Bridge {
+        @JavascriptInterface
+        public void setReminders(String json) {
+            Reminders.apply(MainActivity.this, json);
+        }
+
+        @JavascriptInterface
+        public boolean bioAvailable() {
+            return Build.VERSION.SDK_INT >= 28
+                    && getPackageManager().hasSystemFeature(PackageManager.FEATURE_FINGERPRINT);
+        }
+
+        @JavascriptInterface
+        public void bioAuth() {
+            runOnUiThread(new Runnable() {
+                @Override
+                public void run() {
+                    startBio();
+                }
+            });
+        }
+
         @JavascriptInterface
         public void notifyLow(String title, String body) {
             try {
