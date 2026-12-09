@@ -12,4 +12,7 @@ window.extraSettings=function(){
  w.innerHTML=h;
  d.insertBefore(w,d.children[1]);
 };
+var s=document.createElement('script');
+s.src='pages.js';
+document.body.appendChild(s);
 })();
