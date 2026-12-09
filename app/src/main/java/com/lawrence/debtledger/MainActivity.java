@@ -44,6 +44,7 @@ import java.util.ArrayList;
 public class MainActivity extends Activity {
     private static final int PICK = 1;
     private static final int SAVE = 2;
+    private static final String[] SCRIPTS = {"backup.js", "invoice2.js"};
     private WebView web;
     private ValueCallback<Uri[]> chooserCb;
     private String pendingData;
@@ -90,16 +91,18 @@ public class MainActivity extends Activity {
         web.setWebViewClient(new WebViewClient() {
             @Override
             public void onPageFinished(WebView view, String url) {
-                try {
-                    InputStream is = getAssets().open("backup.js");
-                    ByteArrayOutputStream bo = new ByteArrayOutputStream();
-                    byte[] buf = new byte[4096];
-                    int n;
-                    while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
-                    is.close();
-                    view.evaluateJavascript(bo.toString("UTF-8"), null);
-                } catch (Exception e) {
-                    // extras unavailable
+                for (String name : SCRIPTS) {
+                    try {
+                        InputStream is = getAssets().open(name);
+                        ByteArrayOutputStream bo = new ByteArrayOutputStream();
+                        byte[] buf = new byte[4096];
+                        int n;
+                        while ((n = is.read(buf)) > 0) bo.write(buf, 0, n);
+                        is.close();
+                        view.evaluateJavascript(bo.toString("UTF-8"), null);
+                    } catch (Exception e) {
+                        // script unavailable
+                    }
                 }
             }
         });

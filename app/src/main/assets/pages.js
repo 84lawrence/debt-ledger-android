@@ -2,13 +2,21 @@
 var DL=[];
 function g(i){return document.getElementById(i)}
 
-/* الشريط السفلي: 4 تبويبات + «المزيد» */
+/* الشريط السفلي: أربعة أزرار في كل صف — كل الصفحات ظاهرة دون قائمة مزيد */
+var st=document.createElement('style');
+st.textContent='.nav{flex-wrap:wrap;padding-top:4px}.nav button{flex:0 0 25%;padding:5px 0;position:relative}.nav button:nth-child(n+5){border-top:1px solid var(--bd)}body{padding-bottom:200px}.fab{bottom:calc(132px + env(safe-area-inset-bottom,0px))}.toast{bottom:175px}.bdg{position:absolute;top:2px;right:18%;background:#dc2626;color:#fff;font-size:9px;border-radius:99px;padding:1px 5px;font-style:normal;font-weight:700}';
+document.head.appendChild(st);
 var nav=document.querySelector('.nav');
-['t4','t5'].forEach(function(id){var e=g(id);if(e)e.style.display='none'});
-var mb=document.createElement('button');
-mb.id='tm';mb.onclick=function(){openMore()};
-mb.innerHTML='<i>⋯</i>المزيد';
-nav.appendChild(mb);
+function mk(id,ico,lbl,i){
+ var b=document.createElement('button');
+ b.id=id;b.onclick=function(){go(i)};
+ b.innerHTML='<i>'+ico+'</i>'+lbl;
+ return b;
+}
+var t6=mk('t6','🔔','المستحقات',6),t7=mk('t7','📊','ملخص الديون',7);
+var order=[g('t0'),g('t1'),g('t2'),g('t3'),t6,t7,g('t4'),g('t5')];
+nav.innerHTML='';
+order.forEach(function(b){b.style.display='';nav.appendChild(b)});
 
 /* أقدم جزء من الدين لم يُسدّد بعد (التسديدات تُخصم من الأقدم أولاً) */
 function oldestUnpaid(k){
@@ -95,28 +103,19 @@ function renderSum(){
  if(had){var i2=g('qi');i2.focus();i2.setSelectionRange(i2.value.length,i2.value.length)}
 }
 
-/* قائمة «المزيد» */
-window.openMore=function(){
- var n=dueList().length;
- function row(ico,t,s,i){
-  return '<button class="setrow" onclick="closeSh();go('+i+')"><span class="ico">'+ico+'</span><div class="mid"><b>'+t+'</b><small>'+s+'</small></div><span class="chev">‹</span></button>';
- }
- g('sh').innerHTML='<div class="sheet"><div><div class="row" style="margin-bottom:14px"><h3 style="margin:0">المزيد</h3><button class="btn alt sm" onclick="closeSh()">✕</button></div>'
-  +row('🔔','المستحقات',n?(n+' عميل مستحق أو متأخر'):'لا مستحقات الآن',6)
-  +row('📊','ملخص الديون','جدول الديون: SP و $ والمجموع',7)
-  +row('🛍','مشتريات','الجدول اليومي',4)
-  +row('📋','صيانة','جدول الصيانة (للقراءة فقط)',5)
-  +'</div></div>';
-};
-
 /* تغليف render لإضافة الصفحتين */
 var oR=render;
 window.render=function(){
  if(tab<6)oR();
  else if(tab==6)renderDue();
  else renderSum();
- for(var i=0;i<4;i++){var e=g('t'+i);if(e)e.className=(tab==i)?'on':''}
- g('tm').className=tab>=4?'on':'';
+ for(var i=0;i<8;i++){var e=g('t'+i);if(e)e.className=(tab==i)?'on':''}
+ var b=g('t6');
+ if(b){
+  var old=b.querySelector('.bdg');if(old)b.removeChild(old);
+  var n=dueList().length;
+  if(n){var s=document.createElement('b');s.className='bdg';s.textContent=n;b.appendChild(s)}
+ }
  var fab=document.querySelector('.fab');
  if(fab)fab.style.display=tab>=5?'none':'';
 };

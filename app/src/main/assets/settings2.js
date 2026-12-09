@@ -6,7 +6,9 @@ window.extraSettings=function(){
  function row(ico,t,s,fn){
   return '<button class="setrow" onclick="'+fn+'"><span class="ico">'+ico+'</span><div class="mid"><b>'+t+'</b><small>'+s+'</small></div><span class="chev">‹</span></button>';
  }
- var h=row('🔄','المزامنة',on?'مفعّلة':'غير مفعّلة','syncSheet()')
+ var tn=(window.curTpl?curTpl().n:'');
+ var h=row('🧾','قالب الفاتورة',tn,'tplSheet()')
+  +row('🔄','المزامنة',on?'مفعّلة':'غير مفعّلة','syncSheet()')
   +row('🔒','الحماية',m=='pin'?'رمز PIN':(m=='pass'?'كلمة مرور':'بدون'),'lockSheet()');
  var w=document.createElement('div');
  w.innerHTML=h;
