@@ -14,5 +14,10 @@ window.extraSettings=function(){
 };
 var s=document.createElement('script');
 s.src='pages.js';
+s.onload=function(){
+ var e=document.createElement('script');
+ e.src='edit.js';
+ document.body.appendChild(e);
+};
 document.body.appendChild(s);
 })();
