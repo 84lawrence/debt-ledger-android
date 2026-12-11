@@ -78,26 +78,45 @@ function renderDue(){
 }
 
 /* صفحة ملخص الديون */
+function lastDates(){
+ var m={};
+ S.debts.forEach(function(d){var k=key(d.name);if(!m[k]||d.date>m[k])m[k]=d.date});
+ S.maint.forEach(function(d){var k=key(d.name);if(!m[k]||d.date>m[k])m[k]=d.date});
+ return m;
+}
+window.sumSortSet=function(v){CFG.sumSort=v;saveCfg();render()};
 function renderSum(){
- var nm=names(),rows=[],tS=0,tU=0,rate=S.rate>0?S.rate:0;
+ var nm=names(),ld=lastDates(),rows=[],tS=0,tU=0,rate=S.rate>0?S.rate:0,sort=CFG.sumSort||'total_desc';
  Object.keys(nm).forEach(function(k){
   if(q&&key(nm[k]).indexOf(key(q))<0)return;
   var t=tot(k);
   if(!t.SP&&!t.USD)return;
-  rows.push({n:nm[k],sp:t.SP,us:t.USD,all:Math.round((t.SP+t.USD*rate)*100)/100});
+  rows.push({n:nm[k],sp:t.SP,us:t.USD,all:Math.round((t.SP+t.USD*rate)*100)/100,last:ld[k]||0});
   tS+=t.SP;tU+=t.USD;
  });
- rows.sort(function(a,b){return rate?b.all-a.all:b.sp-a.sp});
+ var sp=sort.split('_'),dir=sp[1]=='asc'?1:-1;
+ rows.sort(function(a,b){
+  var va,vb;
+  if(sp[0]=='date'){va=a.last;vb=b.last}else{va=rate?a.all:a.sp;vb=rate?b.all:b.sp}
+  if(va!=vb)return (va-vb)*dir;
+  return a.n.localeCompare(b.n,'ar');
+ });
  var tAll=Math.round((tS+tU*rate)*100)/100;
  hero('ملخص الديون',[['عدد العملاء',num(rows.length)],['المجموع بالليرة (SP)',rate?num(tAll):'—']],rate?'سعر الصرف: 1 $ = '+num(rate)+' SP':'⚠ أدخل سعر الصرف لحساب المجموع');
+ function chip(v,t){return '<button class="chip'+(sort==v?' on':'')+'" onclick="sumSortSet(\''+v+'\')">'+t+'</button>'}
  var h='<div class="card"><label>سعر الصرف اليوم (1 دولار = كم ليرة سورية؟)</label><div class="two" style="align-items:center"><input id="f_rate2" type="number" inputmode="decimal" value="'+(rate||'')+'" style="margin-bottom:0"><button class="btn" style="flex:none" onclick="rate2Save()">حفظ</button></div></div>';
+ h+='<div class="card" style="padding:12px"><div class="mut" style="margin-bottom:6px">ترتيب الجدول</div><div class="chips" style="margin:0">'
+  +chip('date_asc','📅 التاريخ: الأقدم أولاً')+chip('date_desc','📅 التاريخ: الأحدث أولاً')
+  +chip('total_asc','💰 المجموع: الأصغر أولاً')+chip('total_desc','💰 المجموع: الأكبر أولاً')
+  +'</div></div>';
  h+='<input class="search" id="qi" placeholder="🔍 ابحث عن اسم" value="'+esc(q)+'" oninput="q=this.value;render()">';
  h+='<div class="card" style="padding:0;overflow:hidden"><div class="xl fit"><table><colgroup><col style="width:34%"><col style="width:22%"><col style="width:16%"><col style="width:28%"></colgroup><thead><tr><th>العميل</th><th>SP</th><th>$</th><th>المجموع (SP)</th></tr></thead><tbody>';
  if(!rows.length)h+='<tr><td class="ro" colspan="4" style="text-align:center;color:var(--mut)">لا توجد ديون</td></tr>';
  rows.forEach(function(r){
-  h+='<tr><td class="ro">'+esc(r.n)+'</td><td class="ro" style="text-align:center">'+(r.sp?num(r.sp):'—')+'</td><td class="ro" style="text-align:center">'+(r.us?num(r.us):'—')+'</td><td class="ro" style="text-align:center;font-weight:700">'+(rate?num(r.all):'—')+'</td></tr>';
+  h+='<tr><td class="ro">'+esc(r.n)+(r.last?'<div style="color:var(--mut);font-size:10.5px">'+fdShort(r.last)+'</div>':'')+'</td><td class="ro" style="text-align:center">'+(r.sp?num(r.sp):'—')+'</td><td class="ro" style="text-align:center">'+(r.us?num(r.us):'—')+'</td><td class="ro" style="text-align:center;font-weight:700">'+(rate?num(r.all):'—')+'</td></tr>';
  });
  h+='</tbody><tfoot><tr><td>المجموع</td><td>'+num(tS)+'</td><td>'+num(tU)+'</td><td>'+(rate?num(tAll):'—')+'</td></tr></tfoot></table></div></div>';
+ h+='<p class="mut" style="margin:0 4px">التاريخ المكتوب تحت اسم كل عميل هو تاريخ آخر عملية عليه، وهو ما يُرتّب به عند اختيار «التاريخ».</p>';
  var had=document.activeElement&&document.activeElement.id=='qi';
  g('app').innerHTML=h;
  if(had){var i2=g('qi');i2.focus();i2.setSelectionRange(i2.value.length,i2.value.length)}
