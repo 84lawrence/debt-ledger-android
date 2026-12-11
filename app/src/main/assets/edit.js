@@ -9,6 +9,30 @@ function btns(saveCall){
  return '<p id="err" class="red" style="margin:0 0 10px"></p><div class="two"><button class="btn" onclick="'+saveCall+'">حفظ</button><button class="btn alt" onclick="closeSh()">إلغاء</button></div>';
 }
 
+/* ===== شريط «تم الحفظ — تعديل» بعد كل إضافة ===== */
+var barT=null;
+function hideBar(){var el=g('editbar');if(el)el.style.display='none'}
+function showBar(kind,id,name){
+ var el=g('editbar');
+ if(!el){
+  el=document.createElement('div');el.id='editbar';
+  el.style.cssText='position:fixed;left:12px;right:12px;bottom:calc(205px + env(safe-area-inset-bottom,0px));background:#111;color:#fff;padding:10px 12px;border-radius:14px;z-index:60;align-items:center;gap:10px;box-shadow:0 8px 24px rgba(0,0,0,.35);max-width:600px;margin:auto';
+  document.body.appendChild(el);
+ }
+ el.innerHTML='<span style="flex:1;font-size:14px">✔ تم الحفظ — '+esc(name)+'</span><button style="background:#fff;color:#111;border:0;border-radius:10px;padding:8px 14px;font-family:inherit;font-weight:700" onclick="barEdit(\''+kind+'\',\''+id+'\')">✏ تعديل</button><button style="background:none;color:#bbb;border:0;font-size:16px" onclick="barHide()">✕</button>';
+ el.style.display='flex';
+ clearTimeout(barT);barT=setTimeout(hideBar,9000);
+}
+window.barHide=hideBar;
+window.barEdit=function(kind,id){hideBar();if(kind=='m')editMaint(id);else editRec(id)};
+var oSub=window.submitForm;
+window.submitForm=function(){
+ var nd=S.debts.length,nm=S.maint.length;
+ oSub();
+ if(S.debts.length>nd){var r=S.debts[S.debts.length-1];showBar('d',r.id,r.name)}
+ else if(S.maint.length>nm){var m=S.maint[S.maint.length-1];showBar('m',m.id,m.name)}
+};
+
 /* ===== تعديل اسم العميل (يشمل كل عملياته) ===== */
 window.renameCust=function(){
  var nm=names()[cust]||cust;
@@ -48,7 +72,7 @@ window.saveRecEdit=function(id){
  r.name=name;r.amt=amt;r.cur=curSel;r.note=v('e_note');
  if(debt){var du=v('e_due');if(du)r.due=du;else delete r.due}
  if(debt)S.debts.forEach(function(x){if(x.ret&&x.src==id)x.name=name});
- if(key(name)!=oldKey&&!names()[oldKey])cust=key(name);
+ if(cust&&key(name)!=oldKey&&!names()[oldKey])cust=key(name);
  save();closeSh();render();toast('تم حفظ التعديل');
 };
 
@@ -74,11 +98,11 @@ window.saveMaintEdit=function(id){
  if(!(cost>=0)||isNaN(cost)){err.textContent='أدخل التكلفة';return}
  var oldKey=key(m.name);
  m.name=name;m.device=dev;m.acc=v('e_acc');m.problem=v('e_prob');m.cost=cost;m.cur=curSel;
- if(key(name)!=oldKey&&!names()[oldKey])cust=key(name);
+ if(cust&&key(name)!=oldKey&&!names()[oldKey])cust=key(name);
  save();closeSh();render();toast('تم حفظ التعديل');
 };
 
-/* ===== إضافة أزرار التعديل في صفحة تفاصيل العميل ===== */
+/* ===== أزرار التعديل في صفحة تفاصيل العميل ===== */
 function addEditUI(){
  var app=g('app');
  if(!g('renbtn')){
