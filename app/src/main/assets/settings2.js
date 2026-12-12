@@ -15,12 +15,11 @@ window.extraSettings=function(){
  w.innerHTML=h;
  d.insertBefore(w,d.children[1]);
 };
-var s=document.createElement('script');
-s.src='pages.js';
-s.onload=function(){
- var e=document.createElement('script');
- e.src='edit.js';
- document.body.appendChild(e);
-};
-document.body.appendChild(s);
+function load(name,next){
+ var s=document.createElement('script');
+ s.src=name;
+ if(next)s.onload=next;
+ document.body.appendChild(s);
+}
+load('pages.js',function(){load('edit.js',function(){load('short.js')})});
 })();
