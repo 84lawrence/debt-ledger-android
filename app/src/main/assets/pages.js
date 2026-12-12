@@ -6,6 +6,13 @@ var st=document.createElement('style');
 st.textContent='.ic{position:relative}.bdg{position:absolute;background:#dc2626;color:#fff;font-size:9px;border-radius:99px;padding:1px 5px;font-style:normal;font-weight:700}.ic .bdg{top:-5px;right:-5px}#editbar{bottom:calc(155px + env(safe-area-inset-bottom,0px))!important}';
 document.head.appendChild(st);
 
+/* مدة الدين المسموحة (بالأيام) — تُضبط من الإعدادات، الافتراضي 60 */
+window.allowDays=function(){var d=S.shop&&S.shop.allowDays;return d>0?d:60};
+window.allowTxt=function(d){
+ if(d%30==0){var m=d/30;return m==1?'شهر':(m==2?'شهرين':m+' أشهر')}
+ return d+' يوم';
+};
+
 /* أقدم جزء من الدين لم يُسدّد بعد (التسديدات تُخصم من الأقدم أولاً) */
 function oldestUnpaid(k){
  var best=null;
@@ -25,7 +32,7 @@ function oldestUnpaid(k){
  return best;
 }
 function dueList(){
- var out=[],nm=names(),now=Date.now();
+ var out=[],nm=names(),now=Date.now(),allow=allowDays();
  Object.keys(nm).forEach(function(k){
   var t=tot(k);
   if(!(t.SP>0||t.USD>0))return;
@@ -34,7 +41,7 @@ function dueList(){
    var dd=Math.round((keyDate(todayKey())-keyDate(di.d))/864e5);
    rs.push('⏰ متأخر عن الاستحقاق '+dd+' يوم');sc+=dd;
   }else if(di&&di.today)rs.push('🔔 يستحق اليوم');
-  if(age>=60)rs.push('📆 تجاوز دينه شهرين ('+age+' يوماً)');
+  if(age>=allow)rs.push('📆 تجاوز المدة المسموحة ('+allowTxt(allow)+') — عمر الدين '+age+' يوماً');
   if(!rs.length)return;
   out.push({k:k,name:nm[k],t:t,rs:rs,sc:sc});
  });
@@ -58,7 +65,7 @@ function renderDue(){
  var s={SP:0,USD:0};
  DL.forEach(function(x){s.SP+=Math.max(0,x.t.SP);s.USD+=Math.max(0,x.t.USD)});
  hero('المستحقات',[['عدد العملاء',num(DL.length)],['إجمالي المبالغ',esc(fmt(s))]],convTxt(s.SP,s.USD));
- var h='<div class="mut" style="margin:0 4px 12px">عملاء حل موعد استحقاقهم أو تأخروا عنه، أو مضى على أقدم جزء غير مسدّد من دينهم أكثر من شهرين.</div>';
+ var h='<div class="mut" style="margin:0 4px 12px">عملاء حل موعد استحقاقهم أو تأخروا عنه، أو مضى على أقدم جزء غير مسدّد من دينهم أكثر من <b>'+allowTxt(allowDays())+'</b> (مدة الدين المسموحة، تُضبط من ⚙ الإعدادات).</div>';
  if(!DL.length)h+='<div class="empty"><div style="font-size:48px">✅</div>لا توجد ديون مستحقة أو متأخرة</div>';
  DL.forEach(function(x,i){
   h+='<div class="it" onclick="openDueC('+i+')">'+av(x.name)+'<div class="mid"><b>'+esc(x.name)+'</b>'+x.rs.map(function(r){return '<small style="display:block;color:var(--red)">'+r+'</small>'}).join('')+'</div><div class="amt red">'+esc(fmt(x.t))+'</div></div>';
